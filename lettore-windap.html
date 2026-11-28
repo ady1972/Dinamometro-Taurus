@@ -1,0 +1,1848 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CARATTERISTICHE FISICO-MECCANICHE MATERIALI · v15</title>
+<style>
+  :root { color-scheme: light; font: 16px system-ui, sans-serif; color: #162a34; background: #f1f5f4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1260px; margin: 0 auto; padding: 0 24px 24px; }
+  h1 { margin: 0 0 24px; font-size: clamp(1.18rem, 2.15vw, 1.9rem); letter-spacing: -.025em; line-height: 1.16; }
+  h2 { margin: 0; font-size: 1.16rem; overflow-wrap: anywhere; }
+  p { margin: 8px 0 0; color: #465e65; }
+  header { border-top: 4px solid #11685f; padding-top: 7px; }
+  section { margin-top: 10px; padding: clamp(14px, 3vw, 28px); border: 1px solid #cbd9d6; border-radius: 14px; background: white; }
+  [hidden] { display: none !important; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 22px; margin-top: 18px; }
+  .test-actions { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+  #extensionInvertLabel { display: flex; gap: 6px; align-items: center; min-height: 37px; }
+  label { display: grid; gap: 6px; font-size: .92rem; font-weight: 600; }
+  button, select, input::file-selector-button { font: inherit; border: 1px solid #8ca4a0; border-radius: 7px; background: white; color: inherit; padding: 8px 12px; }
+  button, input::file-selector-button { background: #11685f; border-color: #11685f; color: white; cursor: pointer; }
+  input { max-width: 100%; font: inherit; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #11685f; outline-offset: 4px; }
+  canvas { width: 100%; height: clamp(260px, 46vw, 440px); display: block; margin-top: 18px; border: 1px solid #d5e1df; border-radius: 8px; }
+  canvas[hidden] { display: none; }
+  .error { color: #9c2828; }
+  #fileStatus { min-height: 1.4em; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: clamp(10px, 2vw, 18px); flex: 1 1 500px; }
+  .brand img { width: clamp(50px, 6vw, 76px); height: auto; flex-shrink: 0; }
+  .brand h1 { margin: 0; }
+  .app-version { display: inline-block; margin-inline-start: .55em; font-size: .57em; font-weight: 600; color: #465e65; }
+  .secondary { background: white; color: #11685f; }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type="number"] { width: 9rem; padding: 8px; border: 1px solid #8ca4a0; border-radius: 7px; }
+  .live-readout { color: #162a34; font-size: clamp(1.5rem, 4vw, 2.4rem); font-weight: 650; font-variant-numeric: tabular-nums; }
+  #liveChart, #tearLiveChart, #tearChart { height: clamp(220px, 34vw, 330px); }
+  #liveDownload { display: inline-block; margin-top: 14px; color: #11685f; }
+  #liveDownload[hidden] { display: none; }
+  .results { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 18px 0 0; }
+  .results[hidden] { display: none; }
+  .results dt { color: #465e65; font-size: .9rem; }
+  .results dd { margin: 4px 0 0; font-size: 1.25rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+  #liveResult { margin-top: 16px; padding: 12px 16px; border-left: 4px solid #11685f; background: #e7f3ee; }
+  .result-values { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 18px; }
+  .result-value { font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 700; color: #162a34; }
+  .header-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+  .header-actions[hidden] { display: none; }
+  .dashboard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 290px); gap: 20px; align-items: start; }
+  .dashboard aside { position: sticky; top: 14px; }
+  .dashboard aside[hidden] { display: none; }
+  .dashboard:not(.connected) { grid-template-columns: minmax(0, 1fr); }
+  .crosshead { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .crosshead[hidden] { display: none; }
+  .crosshead p, .crosshead .wide { grid-column: 1 / -1; }
+  .crosshead p { margin: 0 0 4px; }
+  .crosshead button { min-height: 42px; padding-inline: 8px; }
+  .inline-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 14px; }
+  .inline-links[hidden] { display: none; }
+  .inline-links a { color: #11685f; }
+  #seriesStatus { margin-top: 12px; }
+  .table-wrap { overflow-x: auto; margin-top: 14px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; border-bottom: 1px solid #d5e1df; padding: 8px 9px; vertical-align: middle; }
+  th { white-space: nowrap; font-size: .88rem; background: #edf4f2; }
+  td button { font-size: .85rem; padding: 6px 9px; }
+  @media (max-width: 830px) {
+    .dashboard { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .dashboard aside { position: static; }
+  }
+  #tearPanel.acquiring #tearAnalysis { display: none; }
+  .crosshead [data-jog] { touch-action: none; user-select: none; }
+  .crosshead [data-jog][aria-pressed="true"] { background: #11685f; color: white; }
+  #crossheadStop { background: #a22424; border-color: #a22424; }
+  .stop-test { background: #a22424; border-color: #a22424; color: white; }
+  .modes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .test-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .job-top { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(250px, 320px); gap: 18px; align-items: start; }
+  #seriesCountForm { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 12px; padding: 12px; border-radius: 9px; background: #edf4f2; }
+  #seriesCountForm input:not([type="checkbox"]) { width: 100%; min-width: 0; padding: 7px; border: 1px solid #8ca4a0; border-radius: 6px; background: white; color: inherit; }
+  .part-control-toggle { display: flex; align-items: center; align-self: end; gap: 6px; min-height: 34px; }
+  #jobPartControl { min-width: 0; width: 100%; }
+  .job-top fieldset { min-width: 0; margin: 0; padding: 6px 8px; border: 1px solid #b5ccc7; border-radius: 6px; }
+  .job-top legend { font-size: .9rem; font-weight: 600; }
+  .job-top fieldset label { display: flex; align-items: center; gap: 7px; padding: 3px 0; }
+  .full { grid-column: 1 / -1; }
+  #jobStep { font-weight: 650; color: #11685f; }
+  #jobTransition button, #jobComplete button { display: block; margin: 16px auto 0; }
+  #settingsOpen { font-size: 1.2rem; line-height: 1; height: 39px; min-width: 39px; padding: 5px; }
+  .app-dialog { width: min(520px, calc(100vw - 32px)); border: 1px solid #b5ccc7; border-radius: 12px; padding: 20px; }
+  .app-dialog::backdrop { background: rgb(22 42 52 / 45%); }
+  .dialog-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  #settingsFolder { width: 100%; padding: 8px; }
+  #reportStatus { overflow-wrap: anywhere; white-space: pre-line; }
+  #live > #tearPanel { margin: 0; padding: 0; border: 0; background: transparent; }
+  #live > #tearPanel > .toolbar { margin-top: 10px; }
+  #tearAutoResult { font-size: 1.25rem; font-weight: 700; color: #162a34; }
+  .editable-value { cursor: text; background: transparent; border: 0; padding: 2px 0; color: inherit; font: inherit; }
+  .editable-value:hover:not(:disabled), .editable-value:focus-visible { text-decoration: underline dotted; text-underline-offset: 4px; }
+  .editable-value:disabled { opacity: 1; }
+
+  @media (max-width: 620px) { .job-top { grid-template-columns: minmax(0, 1fr); } }
+  .modes button[aria-pressed="true"] { background: #11685f; color: white; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><img src="logo-taurus-sages.png" alt="Taurus Sages" width="144" height="116"><h1>CARATTERISTICHE FISICO-MECCANICHE MATERIALI <span class="app-version">v15</span></h1></div>
+    <div id="headerActions" class="header-actions" hidden>
+      <label>Porta <select id="livePort" aria-label="Porta seriale"></select></label>
+      <button id="liveRefresh" class="secondary" type="button">Aggiorna porte</button>
+      <button id="jobResume" class="secondary" type="button" hidden>Riprendi ultima prova</button>
+      <button id="settingsOpen" class="secondary" type="button" title="Impostazioni" aria-label="Impostazioni">⚙︎</button>
+      <button id="liveExit" class="secondary" type="button">Esci</button>
+    </div>
+  </header>
+  <dialog id="settingsDialog" class="app-dialog" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">Impostazioni</h2>
+    <form id="settingsForm">
+      <p><label>Cartella di salvataggio <input id="settingsFolder" type="text" required></label></p>
+      <div class="toolbar">
+        <button id="settingsPick" type="button" class="secondary">Scegli cartella</button>
+        <button id="settingsSave" type="submit">Salva impostazioni</button>
+        <button id="settingsClose" type="button" class="secondary">Chiudi</button>
+      </div>
+    </form>
+    <p id="settingsStatus" role="status"></p>
+  </dialog>
+  <dialog id="jobTransition" class="app-dialog" aria-labelledby="jobTransitionTitle" aria-describedby="jobTransitionNote">
+    <h2 id="jobTransitionTitle">Prepara il provino per la lacerazione</h2>
+    <p id="jobTransitionNote">Carico di rottura completato. Premi OK quando il provino è pronto.</p>
+    <button id="jobNext" type="button" autofocus>OK</button>
+  </dialog>
+  <dialog id="jobComplete" class="app-dialog" aria-labelledby="jobCompleteTitle" aria-describedby="jobCompleteNote">
+    <h2 id="jobCompleteTitle">Prove terminate</h2>
+    <p id="jobCompleteNote">Consulta i risultati prima di salvare il report.</p>
+    <button id="jobResults" type="button" autofocus>Vai ai risultati</button>
+  </dialog>
+  <dialog id="skipDialog" class="app-dialog" aria-labelledby="skipTitle" aria-describedby="skipNote">
+    <h2 id="skipTitle">Salta prova</h2>
+    <p id="skipNote"></p>
+    <div class="dialog-actions">
+      <button id="skipRepeat" type="button" class="secondary" autofocus>Ripeti prova</button>
+      <button id="skipNext" type="button">Passa alla prova successiva</button>
+    </div>
+  </dialog>
+  <div id="dashboard" class="dashboard">
+    <div>
+      <section id="live" aria-labelledby="liveTitle" hidden>
+        <div class="job-top">
+          <div>
+            <div class="test-heading">
+              <h2 id="liveTitle">PARAMETRI TEST</h2>
+              <button id="seriesNew" type="button">Nuova prova</button>
+            </div>
+            <div id="liveModes" class="modes" role="group" aria-label="Tipo di prova">
+              <button type="button" class="secondary" data-mode="tensile" aria-pressed="true">Carico di rottura e allungamento</button>
+              <button type="button" class="secondary" data-mode="tear" aria-pressed="false">Lacerazione</button>
+            </div>
+            <p id="jobStep" role="status"></p>
+            <form id="liveForm" class="toolbar">
+              <label>Sezione (mm²)<input id="liveArea" type="number" min="0" step="any" value="12" required></label>
+              <label id="manualGaugeLabel">Lunghezza iniziale utile (mm)<input id="liveGauge" type="number" min="0" step="any" placeholder="Facoltativa"></label>
+              <label id="autoGaugeLabel" hidden>Lunghezza iniziale utile (mm)<input id="liveAutoGauge" type="number" readonly placeholder="Automatica"></label>
+              <label>Porta USB estensimetro <select id="extensionPort"><option value="">Senza estensimetro</option></select></label>
+              <label id="extensionInvertLabel" hidden><input id="extensionInvert" type="checkbox"> Inverti segno</label>
+              <label id="extensionDistanceLabel" hidden>Distanza estensimetro (mm)<input id="extensionDistance" type="number" readonly placeholder="—"></label>
+              <div class="test-actions">
+                <button id="liveStart" type="submit">Avvia prova</button>
+                <button id="liveStop" type="button" class="stop-test" disabled>STOP prova</button>
+                <button id="liveSkip" type="button" class="secondary" disabled>Salta prova</button>
+              </div>
+            </form>
+            <p id="tensileProfile">450 mm/min con azzeramento e ritorno automatico.</p>
+            <p id="extensionPreviewStatus" role="status" hidden></p>
+            <p id="liveStatus" role="status">Pronto.</p>
+            <div id="tensileMetrics">
+              <div class="result-values">
+                <p id="liveReadout" class="live-readout">— N/mm²</p>
+                <p id="extensionPercent" class="live-readout" title="Allungamento durante la prova" hidden>— %</p>
+              </div>
+              <p id="extensionLive" hidden></p>
+              <p id="liveSummary"></p>
+              <div id="liveResult" hidden>
+                <h3>Risultato a rottura</h3>
+                <div class="result-values">
+                  <p id="liveResultNumber" class="result-value"></p>
+                  <p id="liveElongationPercent" class="result-value" title="Allungamento a rottura" hidden></p>
+                </div>
+                <p id="liveElongation"></p>
+              </div>
+            </div>
+            <div id="tearControlSlot"></div>
+          </div>
+          <form id="seriesCountForm" aria-label="Dati del materiale">
+            <label>Data <input id="jobDate" type="date" required></label>
+            <label>Numero di provini <input id="seriesTarget" type="number" min="1" max="1000" step="1" value="1" required></label>
+            <label class="full">Materiale <input id="jobMaterial" type="text" maxlength="80" required></label>
+            <label class="full">Fornitore <input id="jobSupplier" type="text" maxlength="80"></label>
+            <label>Lotto <input id="jobLot" type="text" maxlength="80" required></label>
+            <label class="part-control-toggle"><input id="jobPartControlCheck" type="checkbox"> Controlli su particolari</label>
+            <label class="full">Tipo di controllo
+              <select id="jobPartControl" required disabled>
+                <option value="" disabled selected>Seleziona il controllo</option>
+                <option>Controllo produzione</option>
+                <option>Controllo finale</option>
+              </select>
+            </label>
+            <fieldset class="full">
+              <legend>Prove da eseguire</legend>
+              <label><input id="jobTensile" type="checkbox" checked> Carico di rottura e allungamento</label>
+              <label><input id="jobTear" type="checkbox" checked> Lacerazione</label>
+            </fieldset>
+            <p id="countStatus" class="full" role="status" hidden></p>
+          </form>
+        </div>
+        <div id="tensileReadings">
+          <p id="importedCurveStatus" role="status" hidden></p>
+          <canvas id="liveChart" role="img" aria-label="Sforzo in funzione del tempo" hidden></canvas>
+          <a id="liveDownload" href="registrazione.csv" hidden>Scarica ultima curva CSV</a>
+        </div>
+        <canvas id="tearLiveChart" role="img" aria-label="Carico di lacerazione nel tempo" hidden></canvas>
+      </section>
+      <section id="tearPanel" aria-labelledby="tearTitle">
+        <h2 id="tearTitle">Lacerazione</h2>
+        <div id="tearLive" hidden>
+          <form id="tearDriveForm" class="toolbar">
+            <label>Spessore provino (mm)<input id="tearDriveThickness" type="number" min="0" step="any" value="2" required></label>
+            <div class="test-actions">
+              <button id="tearStartAuto" type="submit" disabled>Avvia prova</button>
+              <button id="tearFinishLive" type="button" class="stop-test" disabled>STOP prova</button>
+              <button id="tearSkip" type="button" class="secondary" disabled>Salta prova</button>
+            </div>
+          </form>
+          <p>400 mm/min. Arresto al calo rapido del carico e ritorno a zero.</p>
+          <p id="tearReadout" class="live-readout">— N/mm</p>
+          <p id="tearLiveStatus" role="status"></p>
+          <p id="tearAutoResult" hidden></p>
+          <p id="tearActionError" class="error" role="alert" hidden></p>
+          <div id="tearCurveLinks" class="inline-links" hidden>
+            <button id="tearUseLive" type="button" class="secondary">Usa curva registrata</button>
+            <a id="tearDownload" href="lacerazione.csv">Scarica curva CSV</a>
+          </div>
+        </div>
+        <div class="toolbar">
+          <label>Registrazione LR5K (.CSV)<input id="tearFile" type="file" accept=".csv,text/csv"></label>
+        </div>
+        <p id="tearSource" role="status"></p>
+        <div id="tearAnalysis" hidden>
+          <form id="tearForm" class="toolbar">
+            <label>Da (s)<input id="tearStart" type="number" min="0" step="any" required></label>
+            <label>A (s)<input id="tearEnd" type="number" min="0" step="any" required></label>
+            <label>Spessore (mm)<input id="tearThickness" type="number" step="any" placeholder="Facoltativo"></label>
+            <button type="submit" class="secondary">Calcola intervallo</button>
+            <button id="tearAdd" type="button" hidden disabled>Registra provino</button>
+          </form>
+          <p id="tearStatus" role="status"></p>
+          <dl class="results" id="tearResults" hidden>
+            <div><dt>Carico medio</dt><dd id="tearMean"></dd></div>
+            <div><dt>Carico minimo</dt><dd id="tearMin"></dd></div>
+            <div><dt>Carico massimo</dt><dd id="tearMax"></dd></div>
+            <div><dt>Campioni</dt><dd id="tearCount"></dd></div>
+            <div id="tearNormalized" hidden><dt>Resistenza massima</dt><dd id="tearStrength"></dd></div>
+          </dl>
+          <canvas id="tearChart" role="img" aria-label="Carico nel tempo con l’intervallo di analisi evidenziato"></canvas>
+        </div>
+      </section>
+      <section id="seriesPanel" aria-labelledby="seriesTitle" hidden>
+        <h2 id="seriesTitle" tabindex="-1">RISULTATI TEST</h2>
+        <div class="toolbar">
+          <label>Apri CSV prove <input id="seriesImport" type="file" accept=".csv,text/csv"></label>
+        </div>
+        <p id="seriesProgress"></p>
+        <p id="seriesStatus" role="status"></p>
+        <div id="seriesTableWrap" class="table-wrap" hidden>
+          <table>
+            <thead><tr><th scope="col">Prova</th><th scope="col">Provino</th><th scope="col">Risultato</th><th scope="col">Allungamento / spessore</th></tr></thead>
+            <tbody id="seriesRows"></tbody>
+          </table>
+        </div>
+        <form id="elongationForm" class="toolbar" hidden>
+          <label><span id="editMetricLabel">Risultato</span><input id="editMetric" type="number" min="0" step="any" placeholder="Valore rilevato"></label>
+          <label id="editGaugeLabel">Lunghezza iniziale (mm)<input id="editGauge" type="number" min="0" step="any"></label>
+          <label id="editExtensionLabel">Allungamento misurato (mm)<input id="editExtension" type="number" min="0" step="any"></label>
+          <label id="editThicknessLabel">Spessore (mm)<input id="editThickness" type="number" min="0" step="any"></label>
+          <button type="submit">Conferma modifica</button>
+          <button id="elongationCancel" type="button" class="secondary">Annulla</button>
+        </form>
+        <div id="reportActions" class="toolbar" hidden>
+          <button id="reportSave" type="button">Salva PDF e CSV</button>
+        </div>
+        <p id="reportStatus" role="status"></p>
+        <div id="seriesDownloads" class="inline-links" hidden>
+          <a id="seriesPDF" href="serie/tensile/pdf">Scarica PDF della serie</a>
+          <a id="seriesCSV" href="serie/tensile/csv">Scarica CSV della serie</a>
+        </div>
+      </section>
+    </div>
+    <aside id="crossheadAside" hidden>
+      <section aria-labelledby="crossheadTitle">
+        <h2 id="crossheadTitle">Comandi traversa</h2>
+        <div id="crossheadPanel" class="crosshead" role="group" aria-label="Comandi traversa">
+          <button id="crossheadConnect" class="wide secondary" type="button">Collega traversa</button>
+          <p id="crossheadStatus" role="status">Porta scollegata.</p>
+          <p>Tieni premuta una freccia per muovere la traversa.</p>
+          <button type="button" class="secondary" data-motion="up" data-jog aria-pressed="false" disabled>↑ Su lento</button>
+          <button type="button" class="secondary" data-motion="fast-up" data-jog aria-pressed="false" disabled>↑↑ Su veloce</button>
+          <button type="button" class="secondary" data-motion="down" data-jog aria-pressed="false" disabled>↓ Giù lento</button>
+          <button type="button" class="secondary" data-motion="fast-down" data-jog aria-pressed="false" disabled>↓↓ Giù veloce</button>
+          <button type="button" class="secondary" data-motion="zero" disabled>Imposta zero</button>
+          <button type="button" class="secondary" data-motion="return" disabled>Ritorna a zero</button>
+          <button type="button" class="wide secondary" data-motion="return-test" title="Ritorna allo zero della prova e scende di 5 mm misurati dal sensore USB" disabled>Torna a posizione carico provino</button>
+          <button id="crossheadStop" class="wide" type="button" data-motion="stop" disabled>STOP</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+  <section aria-label="Importazione">
+    <label for="file">Apri un file WinDAP (.FSD o .FSS)</label>
+    <p><input id="file" type="file" accept=".fsd,.fss"></p>
+    <p id="fileStatus" role="status"></p>
+  </section>
+  <section id="archive" aria-label="Archivio importato" hidden>
+    <h2 id="fileName"></h2>
+    <p id="description"></p>
+    <div id="curves" hidden>
+      <div class="toolbar">
+        <label>Provino<select id="specimen"></select></label>
+        <label>Grafico
+          <select id="axis">
+            <option value="extension">Carico / Estensione</option>
+            <option value="time">Carico / Tempo</option>
+          </select>
+        </label>
+        <button id="export" type="button">Esporta archivio CSV</button>
+      </div>
+      <p id="summary" aria-live="polite"></p>
+      <canvas id="chart" role="img" aria-describedby="units"></canvas>
+      <p id="units">Valori originali del file. Unità di misura da verificare.</p>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+
+const fileSizeLimit = 16 * 1024 * 1024;
+const tags = {
+  sectionEnd: 0, formatVersion: 1, softwareVersion: 4, date: 21, clock: 22,
+  load: 166, extension: 167, time: 168
+};
+
+function readText(records, tag) {
+  return new TextDecoder().decode(records.get(tag)).replace(/\0+$/u, "").trim();
+}
+
+function readSections(buffer) {
+  const data = new DataView(buffer);
+  const sections = [];
+  let section = new Map();
+  let offset = 0;
+  while (offset < data.byteLength) {
+    if (offset + 2 > data.byteLength) throw new Error("Identificatore di record troncato.");
+    const tag = data.getUint16(offset, true);
+    if (tag === tags.sectionEnd) {
+      if (section.size === 0) throw new Error("Sezione vuota inattesa.");
+      sections.push(section);
+      section = new Map();
+      offset += 2;
+      continue;
+    }
+    if (offset + 6 > data.byteLength) throw new Error("Intestazione di record troncata.");
+    const length = data.getUint32(offset + 2, true);
+    const start = offset + 6;
+    offset = start + length;
+    if (offset > data.byteLength) throw new Error("Contenuto di record troncato.");
+    if (section.has(tag)) throw new Error(`Record duplicato (${tag}).`);
+    section.set(tag, new Uint8Array(buffer, start, length));
+  }
+  if (section.size > 0) sections.push(section);
+  return sections;
+}
+
+function readSeries(section, tag) {
+  const bytes = section.get(tag);
+  if (!bytes?.length || bytes.length % 4 !== 0) {
+    throw new Error(`Serie di misure mancante o incompleta (${tag}).`);
+  }
+  const source = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const values = new Float32Array(bytes.length / 4);
+  for (let index = 0; index < values.length; index++) {
+    const value = source.getFloat32(index * 4, true);
+    if (!Number.isFinite(value)) throw new Error(`Valore non finito nella serie ${tag}.`);
+    values[index] = value;
+  }
+  return values;
+}
+
+function readArchive(buffer) {
+  if (buffer.byteLength < 20) throw new Error("File WinDAP incompleto.");
+  const header = new DataView(buffer);
+  if (header.getUint16(0, true) !== 207 || header.getUint32(2, true) !== 2 ||
+      header.getUint16(8, true) !== tags.formatVersion || header.getUint32(10, true) !== 6 ||
+      new TextDecoder().decode(new Uint8Array(buffer, 14, 6)).trim() !== "V1.0") {
+    throw new Error("Formato WinDAP non riconosciuto. Il lettore supporta il formato V1.0 dei campioni.");
+  }
+
+  const [setup, ...specimens] = readSections(buffer);
+  return {
+    version: readText(setup, tags.formatVersion),
+    software: readText(setup, tags.softwareVersion),
+    setupRecords: setup.size,
+    specimens: specimens.map(section => {
+      const load = readSeries(section, tags.load);
+      const extension = readSeries(section, tags.extension);
+      const time = readSeries(section, tags.time);
+      if (load.length !== extension.length || load.length !== time.length) {
+        throw new Error("Le serie del provino hanno lunghezze diverse.");
+      }
+      const date = readText(section, tags.date).replace(/^(\d{4})(\d{2})(\d{2})$/u, "$1-$2-$3");
+      const clock = readText(section, tags.clock).replace(/^(\d{2})(\d{2})(\d{2})$/u, "$1:$2:$3");
+      return {
+        load, extension, time,
+        date: /^\d{4}-\d{2}-\d{2}$/u.test(date) ? date : "",
+        clock: /^\d{2}:\d{2}:\d{2}$/u.test(clock) ? clock : ""
+      };
+    })
+  };
+}
+
+const number = new Intl.NumberFormat("it-IT", { maximumSignificantDigits: 6 });
+const integer = new Intl.NumberFormat("it-IT");
+const ui = Object.fromEntries(
+  [...document.querySelectorAll("[id]")].map(element => [element.id, element])
+);
+let archive;
+
+function bounds(values) {
+  let min = values[0];
+  let max = min;
+  for (const value of values) {
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  return min === max ? [min - Math.max(1, Math.abs(min) * .05), max + Math.max(1, Math.abs(max) * .05)] : [min, max];
+}
+
+function draw() {
+  const specimen = archive?.specimens[Number(ui.specimen.value)];
+  if (!specimen || ui.curves.hidden || ui.archive.hidden) return;
+  const points = specimen.load.length;
+  const xValues = specimen[ui.axis.value];
+  const xLabel = ui.axis.value === "time" ? "Tempo" : "Estensione";
+  const peak = specimen.load.reduce((max, value) => Math.max(max, value));
+  const stamp = [specimen.date, specimen.clock].filter(Boolean).join(" ");
+  const details = [stamp, `${integer.format(points)} campioni`, `Carico max ${number.format(peak)}`];
+  ui.summary.textContent = details.filter(Boolean).join(" · ");
+  ui.chart.setAttribute("aria-label", `Carico in funzione di ${xLabel.toLowerCase()}. ${ui.summary.textContent}`);
+
+  const { width, height } = ui.chart.getBoundingClientRect();
+  const density = window.devicePixelRatio;
+  ui.chart.width = Math.round(width * density);
+  ui.chart.height = Math.round(height * density);
+  const ctx = ui.chart.getContext("2d");
+  ctx.scale(density, density);
+  const [minX, maxX] = bounds(xValues);
+  const [minY, maxY] = bounds(specimen.load);
+  const left = 82, right = width - 36, top = 36, bottom = height - 53;
+  const x = value => left + (value - minX) / (maxX - minX) * (right - left);
+  const y = value => bottom - (value - minY) / (maxY - minY) * (bottom - top);
+
+  ctx.font = "12px system-ui";
+  ctx.fillStyle = "#465e65";
+  ctx.strokeStyle = "#d5e1df";
+  const ticks = width < 450 ? 3 : 5;
+  for (let index = 0; index <= ticks; index++) {
+    const fraction = index / ticks;
+    const gx = left + fraction * (right - left);
+    const gy = bottom - fraction * (bottom - top);
+    ctx.beginPath();
+    ctx.moveTo(gx, top); ctx.lineTo(gx, bottom);
+    ctx.moveTo(left, gy); ctx.lineTo(right, gy);
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillText(number.format(minX + fraction * (maxX - minX)), gx, bottom + 19);
+    ctx.textAlign = "right";
+    ctx.fillText(number.format(minY + fraction * (maxY - minY)), left - 10, gy + 4);
+  }
+  ctx.textAlign = "left";
+  ctx.fillText("Carico", left, top - 13);
+  ctx.textAlign = "center";
+  ctx.fillText(xLabel, (left + right) / 2, height - 13);
+
+  ctx.strokeStyle = "#11685f";
+  ctx.fillStyle = "#11685f";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(x(xValues[0]), y(specimen.load[0]));
+  for (let index = 1; index < points; index++) {
+    ctx.lineTo(x(xValues[index]), y(specimen.load[index]));
+  }
+  ctx.stroke();
+  if (points === 1) {
+    ctx.beginPath();
+    ctx.arc(x(xValues[0]), y(specimen.load[0]), 3, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+}
+
+function showArchive(fileName, parsed) {
+  archive = parsed;
+  ui.fileName.textContent = fileName;
+  const { version, software, setupRecords, specimens } = archive;
+  const count = specimens.length;
+  const details = [`Formato ${version}`, software && `Software ${software}`];
+  details.push(count ? `${count} ${count === 1 ? "provino" : "provini"}` : `Solo impostazioni (${setupRecords} record)`);
+  ui.description.textContent = details.filter(Boolean).join(" · ");
+  ui.specimen.replaceChildren();
+  for (const index of specimens.keys()) {
+    ui.specimen.add(new Option(`Provino ${index + 1}`, index));
+  }
+  ui.curves.hidden = count === 0;
+  ui.archive.hidden = false;
+  draw();
+}
+
+ui.file.addEventListener("change", async () => {
+  const file = ui.file.files[0];
+  if (!file) return;
+  ui.file.disabled = true;
+  ui.fileStatus.classList.remove("error");
+  ui.fileStatus.textContent = "Lettura in corso…";
+  try {
+    if (file.size > fileSizeLimit) throw new Error("Il lettore accetta file fino a 16 MiB.");
+    const parsed = readArchive(await file.arrayBuffer());
+    if (/\.fsd$/iu.test(file.name) && parsed.specimens.length === 0) {
+      throw new Error("Il file FSD non contiene provini.");
+    }
+    showArchive(file.name, parsed);
+    ui.fileStatus.textContent = "File importato.";
+  } catch (error) {
+    archive = undefined;
+    ui.archive.hidden = true;
+    ui.fileStatus.classList.add("error");
+    ui.fileStatus.textContent = error.message;
+  } finally {
+    ui.file.value = "";
+    ui.file.disabled = false;
+  }
+});
+
+ui.specimen.addEventListener("change", draw);
+ui.axis.addEventListener("change", draw);
+new ResizeObserver(draw).observe(ui.chart);
+
+function decimal(value) {
+  return String(value).replace(".", ",");
+}
+
+ui.export.addEventListener("click", () => {
+  const parts = ["\uFEFFprovino;campione;data;ora;tempo;estensione;carico\r\n"];
+  for (const [index, specimen] of archive.specimens.entries()) {
+    const rows = [];
+    for (let point = 0; point < specimen.load.length; point++) {
+      rows.push([
+        index + 1, point + 1, specimen.date, specimen.clock,
+        decimal(specimen.time[point]), decimal(specimen.extension[point]), decimal(specimen.load[point])
+      ].join(";"));
+    }
+    parts.push(rows.join("\r\n") + "\r\n");
+  }
+  const url = URL.createObjectURL(new Blob(parts, { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = ui.fileName.textContent.replace(/\.[^.]+$/u, "") + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+});
+</script>
+<script>
+"use strict";
+
+const loadFormat = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function plotLoad(canvas, points, interval, axisLabel = "Carico (N)") {
+  if (!points.length || canvas.hidden) return;
+  const { width, height } = canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  const left = 58, top = 26, right = width - 26, bottom = height - 36;
+  const minX = points[0].seconds, maxX = Math.max(minX + 0.1, points.at(-1).seconds);
+  const [minY, maxY] = bounds(points.map(point => point.load));
+  const x = sec => left + (sec - minX) / (maxX - minX) * (right - left);
+  const y = load => bottom - (load - minY) / (maxY - minY) * (bottom - top);
+  if (interval) {
+    ctx.fillStyle = "#dcefe9";
+    ctx.fillRect(x(interval[0]), top, x(interval[1]) - x(interval[0]), bottom - top);
+  }
+  ctx.font = "12px system-ui";
+  ctx.fillStyle = "#465e65";
+  ctx.strokeStyle = "#d5e1df";
+  ctx.beginPath();
+  for (let index = 0; index <= 4; index++) {
+    const fraction = index / 4;
+    const gx = left + fraction * (right - left), gy = bottom - fraction * (bottom - top);
+    ctx.moveTo(gx, top); ctx.lineTo(gx, bottom);
+    ctx.moveTo(left, gy); ctx.lineTo(right, gy);
+    ctx.textAlign = "right";
+    ctx.fillText(loadFormat.format(minY + fraction * (maxY - minY)), left - 8, gy + 4);
+    ctx.textAlign = "center";
+    ctx.fillText(loadFormat.format(minX + fraction * (maxX - minX)), gx, bottom + 17);
+  }
+  ctx.stroke();
+  ctx.textAlign = "left";
+  ctx.fillText(axisLabel, left, 15);
+  ctx.textAlign = "center";
+  ctx.fillText("Tempo di ricezione (s)", (left + right) / 2, height - 4);
+  ctx.strokeStyle = "#11685f";
+  ctx.fillStyle = "#11685f";
+  ctx.lineWidth = 1.8;
+  const first = points[0];
+  ctx.beginPath();
+  if (points.length === 1) {
+    ctx.arc(x(first.seconds), y(first.load), 3, 0, 2 * Math.PI);
+    ctx.fill();
+  } else {
+    ctx.moveTo(x(first.seconds), y(first.load));
+    for (const point of points.slice(1)) ctx.lineTo(x(point.seconds), y(point.load));
+    ctx.stroke();
+  }
+}
+
+function readLoadCSV(text) {
+  const rows = text.replace(/^\uFEFF/u, "").trim().split(/\r?\n/u);
+  const names = rows.shift().split(";").map(name => name.trim());
+  const timeColumn = names.findIndex(name => name === "tempo_ricezione_s" || name === "tempo_cattura_s");
+  const loadColumn = names.indexOf("carico_N");
+  const stressColumn = names.indexOf("sforzo_N_mm2");
+  if (timeColumn < 0 || loadColumn < 0) {
+    throw new Error("Apri un CSV di acquisizione LR5K con tempo di ricezione e carico in N.");
+  }
+  let previousTime = 0;
+  const points = [];
+  for (const [index, row] of rows.entries()) {
+    if (!row.trim()) continue;
+    const columns = row.split(";");
+    const time = columns[timeColumn]?.trim().replace(",", ".");
+    const load = columns[loadColumn]?.trim().replace(",", ".");
+    const seconds = Number(time), force = Number(load);
+    if (!time || !load || !Number.isFinite(seconds) || !Number.isFinite(Math.fround(force)) || seconds < previousTime) {
+      throw new Error(`Tempo o carico non valido alla riga ${index + 2}.`);
+    }
+    let stress;
+    if (stressColumn >= 0) {
+      const field = columns[stressColumn]?.trim().replace(",", ".");
+      stress = Number(field);
+      if (!field || !Number.isFinite(stress)) throw new Error(`Sforzo non valido alla riga ${index + 2}.`);
+    }
+    points.push({ seconds, load: force, stress });
+    previousTime = seconds;
+  }
+  if (!points.length) throw new Error("Il CSV non contiene campioni.");
+  return points;
+}
+
+let registerTear;
+let loadTearCurve;
+let clearTearCurve = () => {};
+let useRecordedTear;
+let tearLoading = false;
+let updateTearControls = () => {};
+let tearCanRegister = false;
+const liveDesktop = location.protocol === "http:" && location.hostname === "127.0.0.1";
+
+if (liveDesktop) {
+  ui.dashboard.classList.add("connected");
+  for (const panel of [ui.live, ui.headerActions, ui.crossheadAside, ui.seriesPanel, ui.tearAdd, ui.tearLive]) {
+    panel.hidden = false;
+  }
+  ui.tearControlSlot.append(ui.tearLive);
+  ui.live.append(ui.tearPanel);
+  ui.tearTitle.hidden = true;
+  let lastChart = [];
+  let view = { phase: "idle" };
+  let active = false;
+  let mode = "tensile";
+  let action = false;
+  let ended = false;
+  let pollTimer;
+  let jog = null;
+  let editing;
+  let series;
+  let seriesRead = 0;
+  let lastSeriesRevision = 0;
+  let autoConnect = true;
+  let nextConnect = 0;
+  let nextPortScan = 0;
+  let scanning = false;
+  let availablePorts = [];
+  let sensorRequest = Promise.resolve();
+  let sensorOpenError = "";
+  let pendingSkip;
+  let countQueue = Promise.resolve();
+  let queuedCount;
+  let importedTensile = false;
+  let pausedJob = false;
+  let transitionConfirmed = false;
+  let completionPending = false;
+
+  async function localRequest(path, body, keepalive = false) {
+    const options = body === undefined ? {} : {
+      method: "POST", keepalive,
+      headers: { "Content-Type": body instanceof File ? "text/csv" : "application/json" },
+      body: body instanceof File ? body : JSON.stringify(body)
+    };
+    const response = await fetch(path, options);
+    if (!response.ok) throw new Error((await response.text()).trim());
+    return response.status === 204 ? undefined : response.json();
+  }
+
+  const testNames = { tensile: "Carico di rottura", tear: "Lacerazione" };
+  const unit = kind => kind === "tensile" ? "N/mm²" : "N/mm";
+  const metric = (kind, result) => result.override ?? result.force / (kind === "tensile" ? result.area : result.thickness);
+  function nextKind() {
+    const job = series?.job;
+    if (!job || (!series.tensile.results.length && !series.tear.results.length)) {
+      return ui.jobTensile.checked ? "tensile" : ui.jobTear.checked ? "tear" : "";
+    }
+    if (job.tensile && series.tensile.results.length < job.target) return "tensile";
+    if (job.tear && series.tear.results.length < job.target) return "tear";
+    return "";
+  }
+
+  function todayValue() {
+    const now = new Date();
+    return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  }
+
+  function showJob(job) {
+    ui.jobDate.value = job?.date ?? todayValue();
+    ui.jobMaterial.value = job?.material ?? "";
+    ui.jobSupplier.value = job?.supplier ?? "";
+    ui.jobLot.value = job?.lot ?? "";
+    ui.jobPartControlCheck.checked = Boolean(job?.partControl);
+    ui.jobPartControl.value = job?.partControl ?? "";
+    ui.jobTensile.checked = job?.tensile ?? true;
+    ui.jobTear.checked = job?.tear ?? true;
+    ui.seriesTarget.value = job?.target ?? series?.tensile.target ?? 1;
+  }
+
+  function controls() {
+    const tensile = mode === "tensile";
+    const activeTest = active && !view.manual;
+    const recordingTear = activeTest && view.tearAuto;
+    const locked = ended || action || activeTest;
+    const manualReady = view.phase === "manual" && view.movement === "ready" && !jog;
+    const current = series?.[mode];
+    const target = ui.seriesTarget.valueAsNumber;
+    const complete = current && current.results.length >= target;
+    const planned = nextKind();
+    const job = series?.job;
+    const transitionPending = !transitionConfirmed && job?.tensile && planned === "tear" &&
+      series.tensile.results.length === job.target && series.tear.results.length === 0;
+    const planLocked = locked || pausedJob || Boolean(job && series.tensile.results.length + series.tear.results.length);
+    ui.jobResume.hidden = !pausedJob;
+    ui.jobResume.disabled = locked;
+    ui.jobSupplier.disabled = locked || pausedJob;
+    ui.settingsOpen.disabled = locked;
+    ui.seriesTarget.disabled = ui.jobTensile.disabled = ui.jobTear.disabled = planLocked || !series;
+    ui.jobDate.disabled = ui.jobMaterial.disabled = ui.jobLot.disabled = locked || pausedJob;
+    ui.jobPartControlCheck.disabled = locked || pausedJob;
+    ui.jobPartControl.disabled = ui.jobPartControlCheck.disabled || !ui.jobPartControlCheck.checked;
+    if (transitionPending && !pausedJob && !locked) {
+      if (!ui.jobTransition.open) ui.jobTransition.showModal();
+    } else if (ui.jobTransition.open) {
+      ui.jobTransition.close();
+    }
+    if (completionPending && job && !planned && !pausedJob && !locked) {
+      completionPending = false;
+      ui.jobComplete.showModal();
+    }
+    ui.reportActions.hidden = !job || pausedJob;
+    ui.reportSave.disabled = locked || pausedJob || !job || Boolean(planned) || Boolean(editing);
+    ui.liveStart.disabled = locked || pausedJob || !series || !ui.livePort.value || (active && !manualReady) || planned !== "tensile" || (Boolean(job) && complete);
+    ui.liveStop.disabled = ended || action || !activeTest;
+    const skipLocked = locked || pausedJob || !series || (active && !manualReady);
+    ui.liveSkip.disabled = skipLocked || planned !== "tensile";
+    ui.tearSkip.disabled = skipLocked || planned !== "tear" || transitionPending || tearLoading;
+    ui.livePort.disabled = ended || action || active;
+    ui.liveRefresh.disabled = ended || action || activeTest;
+    ui.liveExit.disabled = ended || action;
+    ui.liveArea.disabled = locked;
+    const positioning = ["returning-test", "load-baseline", "lowering-test", "load-stopping"].includes(view.movement);
+    ui.extensionPort.disabled = locked || positioning;
+    ui.extensionInvert.disabled = locked;
+    const sensorSelected = Boolean(ui.extensionPort.value);
+    const sensorReady = sensorSelected && view.distancePort === ui.extensionPort.value && typeof view.distance === "number";
+    ui.liveGauge.disabled = locked || sensorSelected;
+    ui.extensionInvertLabel.hidden = ui.autoGaugeLabel.hidden = !sensorSelected;
+    ui.extensionDistanceLabel.hidden = ui.extensionPercent.hidden = !sensorSelected;
+    ui.extensionPreviewStatus.hidden = !sensorSelected || !ui.extensionPreviewStatus.textContent;
+    ui.manualGaugeLabel.hidden = sensorSelected;
+    ui.seriesNew.disabled = ui.seriesImport.disabled = locked || !series;
+    ui.tearAdd.disabled = locked || pausedJob || !series || !tearCanRegister || planned !== "tear" || (Boolean(job) && complete);
+    ui.tearFile.disabled = recordingTear || tearLoading;
+    ui.tearPanel.classList.toggle("acquiring", recordingTear);
+    ui.tearStartAuto.disabled = locked || pausedJob || !series || !manualReady || planned !== "tear" || transitionPending || tearLoading;
+    ui.tearDriveThickness.disabled = locked;
+    ui.tearFinishLive.disabled = ended || action || !recordingTear;
+    ui.tearCurveLinks.hidden = recordingTear || !view.tearFilename;
+    ui.tearUseLive.hidden = Boolean(view.tearSaved);
+    ui.tearDownload.href = "lacerazione.csv";
+    for (const field of ui.elongationForm.elements) field.disabled = locked;
+    for (const button of ui.seriesRows.querySelectorAll("button")) button.disabled = locked;
+    for (const button of ui.liveModes.querySelectorAll("[data-mode]")) {
+      const selected = button.dataset.mode === "tensile" ? ui.jobTensile.checked : ui.jobTear.checked;
+      button.disabled = locked || (!selected && Boolean(job));
+      button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+    }
+    for (const panel of [ui.liveForm, ui.tensileProfile, ui.tensileMetrics, ui.tensileReadings, ui.liveStatus]) panel.hidden = !tensile;
+    ui.tearPanel.hidden = ui.tearLive.hidden = tensile;
+    ui.tearLiveChart.hidden = tensile || pausedJob || !view.tearPoints?.length;
+    ui.crossheadConnect.textContent = view.manual && active ? "Disconnetti traversa" : "Collega traversa";
+    ui.crossheadConnect.disabled = locked || !ui.livePort.value;
+    for (const button of ui.crossheadPanel.querySelectorAll("[data-motion]")) {
+      const command = button.dataset.motion;
+      const pressed = jog?.button === button;
+      if (button.hasAttribute("data-jog")) button.setAttribute("aria-pressed", String(pressed));
+      button.disabled = ended || (command === "stop" ? !active || action :
+        view.phase !== "manual" || (!pressed && (action || jog || view.movement !== "ready" ||
+          (command === "return" && !view.zeroSet) || (command === "return-test" && (!view.testZeroSet || !sensorReady)))));
+    }
+  }
+
+  function message(element, value, error = false) {
+    if (element.textContent !== value) element.textContent = value;
+    element.classList.toggle("error", error);
+  }
+
+  function showTearActionError(text) {
+    ui.tearActionError.hidden = !text;
+    message(ui.tearActionError, text, true);
+  }
+
+  function showError(error) {
+    message(ui.liveStatus, error.message, true);
+  }
+
+  function endJog() {
+    if (!jog) return;
+    const { hold, revision, timer, button, pointerId } = jog;
+    jog = null;
+    clearTimeout(timer);
+    if (pointerId !== undefined && button.hasPointerCapture(pointerId)) {
+      button.releasePointerCapture(pointerId);
+    }
+    if (view.phase === "manual") view = { ...view, movement: "stopping" };
+    controls();
+    localRequest("traversa", { action: "release", hold, revision }, true).catch(error => {
+      if (!ended && view.phase === "manual") message(ui.crossheadStatus, error.message, true);
+    });
+  }
+
+  function beginJog(button, input) {
+    if (jog || button.disabled || document.hidden) return;
+    const press = { button, hold: crypto.randomUUID(), revision: view.motionRevision, ...input };
+    jog = press;
+    controls();
+
+    async function sendPress(command) {
+      try {
+        await localRequest("traversa", { action: command, hold: press.hold, revision: press.revision });
+        if (jog === press) press.timer = setTimeout(() => sendPress("hold"), 125);
+      } catch (error) {
+        if (jog === press) {
+          endJog();
+          message(ui.crossheadStatus, error.message, true);
+        }
+      }
+    }
+    sendPress(button.dataset.motion);
+  }
+
+  function connectIfAvailable() {
+    if (!autoConnect || active || action || ended || !ui.livePort.value || Date.now() < nextConnect) return;
+    nextConnect = Date.now() + 8000;
+    sendAction("acquisisci", { port: ui.livePort.value, manual: true }, ui.crossheadStatus);
+  }
+
+  async function reloadPorts() {
+    if (scanning || ended || (active && !view.manual)) return;
+    scanning = true;
+    nextPortScan = Date.now() + 8000;
+    const selected = ui.livePort.value;
+    try {
+      const names = await localRequest("porte") || [];
+      if (action || ended || (active && !view.manual)) return;
+      availablePorts = names;
+      if (active) {
+        refreshExtensionPorts();
+        return;
+      }
+      ui.livePort.replaceChildren(new Option("Seleziona porta", ""));
+      for (const name of names) ui.livePort.add(new Option(name, name));
+      if (names.includes(selected)) ui.livePort.value = selected;
+      else if (names.includes("COM6")) ui.livePort.value = "COM6";
+      else if (names.length === 1) ui.livePort.value = names[0];
+      refreshExtensionPorts();
+      if (!ui.livePort.value) message(ui.crossheadStatus, names.length ? "Scegli la porta della LR5K." : "Nessuna porta COM rilevata.");
+      if (ui.livePort.value !== selected) nextConnect = 0;
+      connectIfAvailable();
+    } catch (error) {
+      message(ui.crossheadStatus, error.message, true);
+    } finally {
+      scanning = false;
+      controls();
+    }
+  }
+
+  function refreshExtensionPorts() {
+    const previous = ui.extensionPort.value;
+    const names = availablePorts.filter(name => name !== ui.livePort.value);
+    ui.extensionPort.replaceChildren(new Option("Senza estensimetro", ""), ...names.map(name => new Option(name, name)));
+    if (names.includes(previous)) ui.extensionPort.value = previous;
+    if (previous !== ui.extensionPort.value) updateSensorPreview();
+  }
+
+  function updateSensorPreview() {
+    const port = ui.extensionPort.value;
+    ui.extensionDistance.value = ui.liveAutoGauge.value = "";
+    ui.extensionPercent.textContent = "— %";
+    sensorOpenError = "";
+    message(ui.extensionPreviewStatus, "");
+    sensorRequest = sensorRequest.then(async () => {
+      if (ended || port !== ui.extensionPort.value) return;
+      try {
+        await localRequest("estensimetro", { port });
+      } catch (error) {
+        if (port === ui.extensionPort.value) sensorOpenError = error.message;
+      }
+    });
+    controls();
+  }
+
+  function renderTestResult() {
+    const last = series?.tensile.results.at(-1);
+    const broken = active && typeof view.breakLoad === "number";
+    const inProgress = active && !view.manual && !broken;
+    const force = broken ? view.breakLoad : last?.force;
+    const area = broken ? view.area : last?.area;
+    ui.liveResult.hidden = pausedJob || inProgress || force === undefined || (!broken && Boolean(last?.skipped));
+    if (!ui.liveResult.hidden) {
+      ui.liveResultNumber.textContent = `${loadFormat.format(broken ? force / area : metric("tensile", last))} N/mm²`;
+      const extension = broken ? view.extensionBreak : last?.extension;
+      const gauge = broken ? view.gauge : last?.gauge;
+      const hasExtension = typeof extension === "number" && gauge > 0;
+      ui.liveElongationPercent.hidden = !hasExtension;
+      if (hasExtension) message(ui.liveElongationPercent, `${loadFormat.format(extension / gauge * 100)} %`);
+      message(ui.liveElongation, hasExtension ? `Allungamento a rottura ${loadFormat.format(extension)} mm` : "Allungamento a rottura da misurare");
+    }
+  }
+
+  function displayProgress() {
+    if (!series) return;
+    if (pausedJob) {
+      message(ui.jobStep, "Avvia una nuova prova o riprendi l’ultima.");
+      message(ui.seriesProgress, "");
+      return;
+    }
+    const job = series.job;
+    const target = job?.target ?? ui.seriesTarget.valueAsNumber;
+    const planned = nextKind();
+    const count = series[mode].results.length;
+    if (job && !planned) ui.jobStep.textContent = "Prove completate. Rivedi i risultati e salva il rapporto.";
+    else if (planned === mode && Number.isInteger(target) && target > 0) {
+      const completed = job ? count : 0;
+      ui.jobStep.textContent = `${testNames[mode]} · Provino ${Math.min(completed + 1, target)} di ${target}`;
+    } else ui.jobStep.textContent = planned ? `Prossima prova · ${testNames[planned]}` : "Scegli le prove da eseguire.";
+    const kinds = job ? ["tensile", "tear"].filter(kind => job[kind]) : [mode];
+    ui.seriesProgress.textContent = kinds.map(kind => {
+      const data = series[kind];
+      const skipped = data.results.filter(result => result.skipped).length;
+      const measured = data.results.length - skipped;
+      const skippedLabel = skipped ? ` · ${skipped} ${skipped === 1 ? "saltato" : "saltati"}` : "";
+      return `${testNames[kind]} · ${measured} di ${data.target} eseguiti${skippedLabel}`;
+    }).join(" | ");
+  }
+
+  function renderSeries(setTarget = false) {
+    const current = series?.[mode];
+    if (!current) return;
+    if (setTarget && series.job && !pausedJob) showJob(series.job);
+    displayProgress();
+    const rows = ["tensile", "tear"].flatMap(kind => series[kind].results.map((result, index) => {
+      const tensile = kind === "tensile";
+      const row = document.createElement("tr");
+      row.insertCell().textContent = testNames[kind];
+      row.insertCell().textContent = index + 1;
+      if (result.skipped) {
+        row.insertCell().textContent = "Saltata";
+        row.insertCell().textContent = "—";
+        return row;
+      }
+      function editableValue(text, field, label) {
+        const value = document.createElement("button");
+        value.type = "button";
+        value.className = "editable-value";
+        value.textContent = text;
+        value.title = "Doppio clic per modificare";
+        value.setAttribute("aria-label", `${label} ${testNames[kind]} · provino ${index + 1}`);
+        const openEditor = () => {
+          if (value.disabled) return;
+          editing = { kind, index: index + 1 };
+          ui.editMetricLabel.textContent = `Risultato (${unit(kind)})`;
+          ui.editMetric.value = result.override ?? "";
+          ui.editMetric.placeholder = String(metric(kind, result));
+          ui.editGaugeLabel.hidden = ui.editExtensionLabel.hidden = !tensile;
+          ui.editThicknessLabel.hidden = tensile;
+          ui.editGauge.value = result.gauge || "";
+          ui.editExtension.value = result.extension ?? "";
+          ui.editThickness.value = result.thickness || "";
+          ui.elongationForm.hidden = false;
+          message(ui.seriesStatus, `Revisione ${testNames[kind]} · provino ${index + 1}`);
+          controls();
+          field.focus();
+        };
+        value.addEventListener("dblclick", openEditor);
+        value.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openEditor();
+          }
+        });
+        row.insertCell().append(value);
+      }
+      editableValue(`${loadFormat.format(metric(kind, result))} ${unit(kind)}`, ui.editMetric, "Risultato");
+      if (tensile) {
+        const extension = result.extension === undefined ? "Non misurato" : `${loadFormat.format(result.extension / result.gauge * 100)} %`;
+        editableValue(extension, ui.editExtension, "Allungamento");
+      } else {
+        editableValue(`${loadFormat.format(result.thickness)} mm`, ui.editThickness, "Spessore");
+      }
+      return row;
+    }));
+    ui.seriesRows.replaceChildren(...rows);
+    ui.seriesTableWrap.hidden = pausedJob || rows.length === 0;
+    ui.seriesDownloads.hidden = pausedJob || Boolean(series.job) || current.results.length === 0;
+    ui.seriesPDF.href = `serie/${mode}/pdf`;
+    ui.seriesCSV.href = `serie/${mode}/csv`;
+    renderTestResult();
+    controls();
+  }
+
+  async function reloadSeries(setTarget = false) {
+    const revision = ++seriesRead;
+    const data = await localRequest("serie");
+    if (revision !== seriesRead) return;
+    if (!series) {
+      pausedJob = Boolean(data.job);
+      showJob();
+      if (!pausedJob) ui.seriesTarget.value = data.tensile.target;
+    }
+    series = data;
+    renderSeries(setTarget);
+  }
+
+  function renderLive(state) {
+    if (view.automatic && view.phase !== "finished" && state.phase === "finished") nextConnect = 0;
+    view = state;
+    const phase = view.phase;
+    const sameSensor = state.distancePort === ui.extensionPort.value;
+    ui.extensionDistance.value = sameSensor && typeof state.distance === "number" ? String(state.distance) : "";
+    const sensorError = sameSensor ? state.distanceError : sensorOpenError;
+    message(ui.extensionPreviewStatus, sensorError || "", Boolean(sensorError));
+    let livePercentage = "— %";
+    if (phase !== "manual") endJog();
+    active = !["idle", "finished"].includes(phase);
+    const motionStatus = {
+      checking: "Verifica del collegamento e arresto iniziale…",
+      ready: typeof state.loadPositionMM === "number" ? `Traversa ferma. Discesa dallo zero prova ${loadFormat.format(state.loadPositionMM)} mm.`
+        : state.atTestZero ? "Porta collegata. Zero prova raggiunto."
+        : state.zeroSet ? "Porta collegata. Zero impostato." : "Porta collegata.",
+      queued: "Comando in attesa…",
+      jogging: state.motionConfirmed ? "Traversa in movimento…" : "Comando inviato. Attendo conferma del movimento…",
+      zeroing: "Impostazione dello zero…",
+      returning: "Ritorno a zero in corso…",
+      "returning-test": "Ritorno allo zero della prova…",
+      "load-baseline": "Misura della distanza allo zero della prova…",
+      "lowering-test": "Discesa lenta di 5 mm…",
+      "load-stopping": "Verifica della discesa a traversa ferma…",
+      stopping: "Arresto della traversa…"
+    };
+    if (state.manual) {
+      const label = phase === "finished" ? "Porta scollegata."
+        : motionStatus[state.movement] || "Collegamento ai comandi traversa…";
+      message(ui.crossheadStatus, state.error || state.motionNote || label, Boolean(state.error || state.motionNote));
+    } else if (state.tearAuto) {
+      message(ui.crossheadStatus, active ? "Controllo assegnato alla lacerazione." : "Porta scollegata.");
+    } else {
+      if (active || phase === "finished") message(ui.crossheadStatus, active ? "Controllo assegnato alla prova." : "Porta scollegata.");
+      const label = {
+        connecting: "Collegamento alla LR5K…",
+        "checking-extension": "Verifica delle letture dell’estensimetro…",
+        preparing: "Azzeramento e impostazione della prova…",
+        starting: "Avvio della traversa…",
+        armed: state.hasSignal && !state.stale ? "In attesa di un carico maggiore di 0 N." : "In attesa di dati dalla LR5K.",
+        recording: state.stale ? "Nessun nuovo campione." : "Acquisizione in corso.",
+        stopping: "Arresto della traversa e chiusura della registrazione…",
+        returning: state.resultFilename ? "Risultato salvato. Ritorno a zero in corso…" : "Ritorno a zero in corso…",
+        finished: typeof state.breakLoad === "number" ? "Rottura rilevata. Acquisizione terminata."
+          : "Prova interrotta prima della rottura."
+      };
+      if (state.returnState === "confirmed") label.finished = "Prova terminata. Ritorno a zero confermato dalla LR5K.";
+      if (state.returnState === "interrupted") label.finished = "Risultato registrato. Ritorno a zero interrotto.";
+      if (phase !== "idle") message(ui.liveStatus, state.error || label[phase], Boolean(state.error));
+      ui.liveReadout.textContent = state.area > 0 && state.hasSignal && !state.stale && ["armed", "recording"].includes(phase)
+        ? `${loadFormat.format(state.current / state.area)} N/mm²` : "— N/mm²";
+      const reading = state.extensionNow;
+      const measuring = state.extensionPort && ["checking-extension", "preparing", "starting", "armed", "recording"].includes(phase);
+      if (state.extensionPort && state.extensionPort === ui.extensionPort.value) {
+        ui.liveAutoGauge.value = state.gauge > 0 ? String(state.gauge) : "";
+      }
+      ui.extensionLive.hidden = !measuring && !state.extensionNotice;
+      if (state.extensionNotice) message(ui.extensionLive, state.extensionNotice, true);
+      else if (measuring && !state.stale && typeof reading === "number" && Number.isFinite(reading / state.gauge * 100)) {
+        message(ui.extensionLive, `Allungamento ${loadFormat.format(reading)} mm`);
+        livePercentage = `${loadFormat.format(reading / state.gauge * 100)} %`;
+      } else if (phase === "armed") {
+        message(ui.extensionLive, "L’estensimetro si azzererà al primo carico positivo.");
+      } else if (phase === "recording") {
+        message(ui.extensionLive, "Misura dell’estensimetro non disponibile.", true);
+      } else message(ui.extensionLive, "Allungamento — mm");
+      ui.liveSummary.textContent = state.count && state.area
+        ? `Picco ${loadFormat.format(state.peak / state.area)} N/mm² · ${integer.format(state.count)} campioni` : "";
+      if (!importedTensile) {
+        lastChart = state.area > 0 ? (state.points || []).map(point => ({ seconds: point.seconds, load: point.load / state.area })) : [];
+        ui.liveChart.hidden = !lastChart.length;
+        plotLoad(ui.liveChart, lastChart, undefined, "Sforzo (N/mm²)");
+        ui.liveDownload.hidden = !state.filename;
+      }
+    }
+    message(ui.extensionPercent, livePercentage);
+    const planned = nextKind();
+    const canChangePlan = !series?.job || (!series.tensile.results.length && !series.tear.results.length);
+    let idleTearLabel = "Pronta per la lacerazione automatica.";
+    if (!series) idleTearLabel = "Caricamento della scheda…";
+    else if (pausedJob) idleTearLabel = "Avvia una nuova prova o riprendi l’ultima.";
+    else if (planned === "tensile") {
+      idleTearLabel = canChangePlan
+        ? "È previsto prima il carico di rottura. Per fare solo la lacerazione deseleziona Carico di rottura e allungamento nella scheda."
+        : "Completa prima i provini del carico di rottura.";
+    } else if (!planned) idleTearLabel = "Prove completate. Per un’altra lacerazione apri una nuova scheda.";
+    else if (phase !== "manual") idleTearLabel = "Collega la LR5K in Comandi traversa prima di avviare la registrazione.";
+    else if (state.movement !== "ready") idleTearLabel = "Attendi che la traversa sia ferma e pronta.";
+    const lastTear = series?.tear.results.at(-1);
+    const showAutoResult = !pausedJob && state.tearSaved && (state.tearAuto && active || Boolean(lastTear && !lastTear.skipped));
+    const tearLabel = {
+      connecting: "Collegamento alla LR5K…",
+      preparing: "Azzeramento e impostazione della velocità…",
+      starting: "Avvio della traversa a 400 mm/min…",
+      armed: "Traversa avviata. Attendo un carico positivo.",
+      recording: `Carico ${loadFormat.format(state.current)} N · Picco ${loadFormat.format(state.tearPeak)} N · ${integer.format(state.tearCount)} campioni`,
+      finishing: "Arresto della traversa e chiusura della curva…",
+      returning: "Ritorno a zero in corso…",
+      finished: showAutoResult ? "Provino registrato nella serie." : `Curva registrata · ${integer.format(state.tearCount)} campioni`,
+      interrupted: "Prova interrotta."
+    };
+    const blockedTear = pausedJob || (!state.tearSaved && !(state.tearAuto && active) && (!planned || planned === "tensile"));
+    const tearMessage = blockedTear ? idleTearLabel : state.tearError || tearLabel[state.tearPhase] || idleTearLabel;
+    message(ui.tearLiveStatus, tearMessage, !blockedTear && Boolean(state.tearError));
+    const tearResistance = state.tearAuto && state.tearThickness > 0 && state.hasSignal && !state.stale &&
+      ["armed", "recording"].includes(phase) ? state.current / state.tearThickness : NaN;
+    message(ui.tearReadout, Number.isFinite(tearResistance) ? `${loadFormat.format(tearResistance)} N/mm` : "— N/mm");
+    ui.tearAutoResult.hidden = !showAutoResult;
+    if (showAutoResult) {
+      message(ui.tearAutoResult, `Resistenza massima rilevata ${loadFormat.format(state.tearPeak / state.tearThickness)} N/mm`);
+    }
+    if (state.manual && !importedTensile) ui.liveDownload.hidden = !state.filename;
+    if (state.seriesRevision !== lastSeriesRevision) {
+      lastSeriesRevision = state.seriesRevision;
+      reloadSeries().catch(error => message(ui.seriesStatus, error.message, true));
+    }
+    renderTestResult();
+    controls();
+    plotLoad(ui.tearLiveChart, state.tearPoints || []);
+  }
+
+  async function poll() {
+    if (ended) return;
+    try {
+      const state = await localRequest("stato");
+      if (!ended && !action) {
+        renderLive(state);
+        if (!active && Date.now() >= nextPortScan) reloadPorts();
+        else connectIfAvailable();
+      }
+    } catch (error) {
+      endJog();
+      if (!ended) showError(error);
+    }
+    if (!ended) pollTimer = setTimeout(poll, 250);
+  }
+
+  async function perform(work, status = ui.liveStatus) {
+    if (action || ended) return;
+    action = true;
+    controls();
+    try {
+      return await work();
+    } catch (error) {
+      if (status === ui.tearActionError) showTearActionError(error.message);
+      else message(status, error.message, true);
+    } finally {
+      action = false;
+      controls();
+    }
+  }
+
+  function sendAction(path, body, status) {
+    return perform(async () => {
+      await localRequest(path, body);
+      if (path === "esci") {
+        ended = true;
+        clearTimeout(pollTimer);
+        message(ui.liveStatus, "Programma in chiusura. I risultati sono salvati sul PC.");
+        return;
+      }
+      renderLive(await localRequest("stato"));
+    }, status);
+  }
+
+  function seriesTarget() {
+    const target = ui.seriesTarget.valueAsNumber;
+    if (!Number.isInteger(target) || target < 1 || target > 1000) {
+      ui.seriesTarget.reportValidity();
+      throw new Error("Inserisci un numero di provini tra 1 e 1000.");
+    }
+    return target;
+  }
+
+  function jobInput() {
+    if (pausedJob) throw new Error("Avvia una nuova prova o riprendi l’ultima.");
+    const job = { date: ui.jobDate.value, material: ui.jobMaterial.value.trim(), supplier: ui.jobSupplier.value.trim(), lot: ui.jobLot.value.trim(),
+      partControl: ui.jobPartControlCheck.checked ? ui.jobPartControl.value : "",
+      target: seriesTarget(), tensile: ui.jobTensile.checked, tear: ui.jobTear.checked };
+    if (!job.date || !job.material || !job.lot) throw new Error("Compila data, materiale e lotto nel riquadro della prova.");
+    if (!job.tensile && !job.tear) throw new Error("Scegli almeno una prova.");
+    if (ui.jobPartControlCheck.checked && !job.partControl) throw new Error("Scegli Controllo produzione o Controllo finale.");
+    return job;
+  }
+
+  async function ensureJob() {
+    await countQueue;
+    await localRequest("scheda", jobInput());
+    await reloadSeries(true);
+  }
+
+  async function prepareDrive() {
+    if (!active || !view.manual) return;
+    await localRequest("termina", {});
+    let state;
+    for (let attempt = 0; attempt < 35; attempt++) {
+      state = await localRequest("stato");
+      if (state.phase === "finished") break;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    renderLive(state);
+    if (state.phase !== "finished" || state.error) {
+      throw new Error(state.error || "Attendi che la traversa si scollega prima di avviare la prova.");
+    }
+  }
+
+  function editSeries(change) {
+    return perform(async () => {
+      await countQueue;
+      await localRequest("serie", { kind: mode, ...change });
+      await reloadSeries();
+      return true;
+    }, ui.seriesStatus);
+  }
+
+  function showMode(next) {
+    mode = next;
+    const sensorPortLabel = ui.extensionPort.closest("label");
+    if (mode === "tear") {
+      ui.tearDriveThickness.closest("label").after(sensorPortLabel, ui.extensionDistanceLabel);
+      ui.tearDriveForm.after(ui.extensionPreviewStatus);
+    } else {
+      ui.extensionInvertLabel.before(sensorPortLabel);
+      ui.extensionInvertLabel.after(ui.extensionDistanceLabel);
+      ui.liveStatus.before(ui.extensionPreviewStatus);
+    }
+    message(ui.countStatus, "");
+    editing = undefined;
+    ui.elongationForm.hidden = true;
+    message(ui.seriesStatus, "");
+    renderSeries();
+    controls();
+  }
+
+  ui.liveForm.addEventListener("submit", event => {
+    event.preventDefault();
+    if (ui.liveStart.disabled) return;
+    perform(async () => {
+      const area = ui.liveArea.valueAsNumber;
+      const extensionPort = ui.extensionPort.value;
+      const manualGauge = !extensionPort && ui.liveGauge.value;
+      const gauge = manualGauge ? ui.liveGauge.valueAsNumber : 0;
+      if (!(area > 0) || (manualGauge && !(gauge > 0))) {
+        throw new Error("Inserisci una sezione positiva e, se nota, una lunghezza iniziale positiva.");
+      }
+      const target = seriesTarget();
+      await ensureJob();
+      await prepareDrive();
+      await sensorRequest;
+      if (extensionPort) ui.liveAutoGauge.value = "";
+      await localRequest("acquisisci", { port: ui.livePort.value, area, gauge, extensionPort, invertSensor: ui.extensionInvert.checked,
+        automatic: true, rupture: true, seriesTarget: target });
+      completionPending = true;
+      importedTensile = false;
+      ui.importedCurveStatus.hidden = true;
+      renderLive(await localRequest("stato"));
+      await reloadSeries(true);
+    });
+  });
+
+  for (const [button, kind] of [[ui.liveSkip, "tensile"], [ui.tearSkip, "tear"]]) {
+    button.addEventListener("click", () => {
+      if (button.disabled) return;
+      if (!ui.seriesTarget.reportValidity()) return;
+      const index = series[kind].results.length + 1;
+      const target = seriesTarget();
+      const laterSpecimen = index < target;
+      const laterTear = !laterSpecimen && kind === "tensile" && ui.jobTear.checked;
+      pendingSkip = { button, kind, index };
+      const next = laterSpecimen ? `Proseguirai con il provino ${index + 1} di ${target}.`
+        : laterTear ? `Proseguirai con la lacerazione, provino 1 di ${target}.`
+          : "Concluderai le prove e potrai consultare i risultati.";
+      message(ui.skipNote, `${testNames[kind]} · Provino ${index} di ${target}. Dopo Ripeti prova, premi Avvia prova quando sei pronto. ${next}`);
+      message(ui.skipNext, laterSpecimen ? "Passa al provino successivo" : laterTear ? "Passa alla lacerazione" : "Concludi le prove");
+      ui.skipDialog.showModal();
+    });
+  }
+
+  ui.skipDialog.addEventListener("close", () => {
+    if (!ui.skipDialog.open) pendingSkip = undefined;
+  });
+  ui.skipRepeat.addEventListener("click", () => {
+    if (!pendingSkip) return;
+    const start = pendingSkip.kind === "tensile" ? ui.liveStart : ui.tearStartAuto;
+    ui.skipDialog.close();
+    start.focus();
+  });
+  ui.skipNext.addEventListener("click", () => {
+    if (!pendingSkip || pendingSkip.button.disabled) return;
+    const { kind, index } = pendingSkip;
+    ui.skipDialog.close();
+    perform(async () => {
+      await ensureJob();
+      await localRequest("serie", { action: "skip", kind, index });
+      completionPending = true;
+      await reloadSeries();
+      message(ui.seriesStatus, `${testNames[kind]} · Provino ${index} saltato.`);
+    }, ui.seriesStatus);
+  });
+
+  function saveTarget() {
+    if (!series || ended || pausedJob || !ui.seriesTarget.checkValidity()) return;
+    ui.countStatus.hidden = false;
+    const kind = mode;
+    const target = ui.seriesTarget.valueAsNumber;
+    displayProgress();
+    if (queuedCount?.kind === kind && queuedCount.target === target) return;
+    if (!queuedCount && target === (series.job?.target ?? series[kind].target)) {
+      message(ui.countStatus, "");
+      return;
+    }
+    const change = { kind, target };
+    queuedCount = change;
+    countQueue = countQueue.then(async () => {
+      try {
+        if (series.job) await localRequest("scheda", { ...jobInput(), target });
+        else if (series[kind].results.length === 0) await localRequest("serie", { action: "configure", ...change });
+        await reloadSeries();
+        if (mode === kind && ui.seriesTarget.valueAsNumber === target) message(ui.countStatus, "");
+      } catch (error) {
+        if (mode === kind && ui.seriesTarget.valueAsNumber === target) message(ui.countStatus, error.message, true);
+      } finally {
+        if (queuedCount === change) queuedCount = undefined;
+      }
+    });
+  }
+
+  ui.seriesTarget.addEventListener("input", controls);
+  ui.seriesTarget.addEventListener("change", saveTarget);
+  ui.seriesTarget.addEventListener("keydown", event => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    saveTarget();
+  });
+  ui.seriesCountForm.addEventListener("submit", event => {
+    event.preventDefault();
+    saveTarget();
+  });
+  ui.jobPartControlCheck.addEventListener("change", controls);
+  for (const checkbox of [ui.jobTensile, ui.jobTear]) {
+    checkbox.addEventListener("change", () => {
+      if (!ui.jobTensile.checked && !ui.jobTear.checked) {
+        checkbox.checked = true;
+        return;
+      }
+      if (!ui.jobTensile.checked) showMode("tear");
+      else if (!ui.jobTear.checked || !series?.job) showMode("tensile");
+      displayProgress();
+      controls();
+    });
+  }
+  ui.jobTransition.addEventListener("cancel", event => event.preventDefault());
+  ui.jobNext.addEventListener("click", () => {
+    transitionConfirmed = true;
+    ui.jobTransition.close();
+    showMode("tear");
+    ui.tearDriveThickness.focus();
+  });
+  ui.jobResults.addEventListener("click", () => {
+    ui.jobComplete.close();
+    ui.seriesTitle.focus({ preventScroll: true });
+    ui.seriesPanel.scrollIntoView({ block: "start" });
+  });
+  ui.jobResume.addEventListener("click", () => {
+    pausedJob = false;
+    showJob(series.job);
+    showMode(series.job.tensile ? "tensile" : "tear");
+  });
+
+  function clearTestCharts() {
+    lastChart = [];
+    view.tearPoints = [];
+    transitionConfirmed = false;
+    completionPending = false;
+    importedTensile = false;
+    ui.liveChart.hidden = true;
+    ui.extensionLive.hidden = true;
+    ui.liveAutoGauge.value = "";
+    ui.liveDownload.hidden = true;
+    ui.importedCurveStatus.hidden = true;
+    clearTearCurve();
+    message(ui.liveStatus, "Pronto.");
+  }
+  ui.seriesNew.addEventListener("click", () => perform(async () => {
+    await countQueue;
+    series = await localRequest("scheda/nuova", {});
+    pausedJob = false;
+    clearTestCharts();
+    showJob();
+    showMode("tensile");
+    message(ui.reportStatus, "");
+    message(ui.seriesStatus, "Nuova prova pronta.");
+  }, ui.seriesStatus));
+  ui.reportSave.addEventListener("click", () => perform(async () => {
+    await ensureJob();
+    const result = await localRequest("scheda/salva", {});
+    message(ui.reportStatus, `PDF ${result.pdf}\nCSV ${result.csv}`);
+  }, ui.reportStatus));
+  ui.seriesImport.addEventListener("change", async () => {
+    const file = ui.seriesImport.files[0];
+    if (!file) return;
+    await perform(async () => {
+      const header = (await file.slice(0, 4096).text()).split(/\r?\n/u, 1)[0];
+      if (header.includes("carico_N") && /tempo_(ricezione|cattura)_s/u.test(header)) {
+        if (file.size > fileSizeLimit) throw new Error("La curva CSV supera 16 MiB.");
+        if (mode === "tear") {
+          await loadTearCurve(file.name, () => file.text());
+        } else {
+          const points = readLoadCSV(await file.text());
+          const pressureProvided = points[0].stress !== undefined;
+          const area = ui.liveArea.valueAsNumber;
+          if (!pressureProvided && !(area > 0)) throw new Error("Inserisci la sezione del provino per visualizzare lo sforzo.");
+          lastChart = points.map(point => ({
+            seconds: point.seconds, load: pressureProvided ? point.stress : point.load / area
+          }));
+          if (lastChart.some(point => !Number.isFinite(point.load))) throw new Error("Controlla la sezione del provino.");
+          importedTensile = true;
+          ui.liveChart.hidden = false;
+          ui.liveDownload.hidden = true;
+          ui.importedCurveStatus.hidden = false;
+          message(ui.importedCurveStatus, pressureProvided ? file.name
+            : `${file.name} · Sezione usata ${loadFormat.format(area)} mm²`);
+          plotLoad(ui.liveChart, lastChart, undefined, "Sforzo (N/mm²)");
+        }
+        return;
+      }
+      await countQueue;
+      const first = header.replace(/^\uFEFF/u, "");
+      if (first.startsWith("data_scheda;")) {
+        if (file.size > 32 * 1024 * 1024) throw new Error("Il CSV della scheda supera 32 MiB.");
+        series = await localRequest("scheda/importa", file);
+        pausedJob = false;
+        clearTestCharts();
+        showJob(series.job);
+        showMode(series.job.tensile ? "tensile" : "tear");
+        message(ui.seriesStatus, "Scheda importata.");
+        return;
+      }
+      if (pausedJob) throw new Error("Avvia una nuova prova o riprendi l’ultima per aggiungere questi risultati.");
+      if (file.size > 512 * 1024) throw new Error("Il CSV della serie supera 512 KiB.");
+      const individual = first.startsWith("data_ora_avvio;");
+      const imported = await localRequest(individual ? "serie/importa-provino" : "serie/importa", file);
+      await reloadSeries();
+      showMode(imported.kind);
+      message(ui.seriesStatus, individual ? "Risultato del provino importato." : "Serie importata.");
+    }, ui.seriesStatus);
+    ui.seriesImport.value = "";
+  });
+
+  ui.elongationForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (action || !editing) return;
+    const { kind, index } = editing;
+    const tensile = kind === "tensile";
+    const override = ui.editMetric.value ? ui.editMetric.valueAsNumber : null;
+    const gauge = ui.editGauge.value ? ui.editGauge.valueAsNumber : 0;
+    const extension = ui.editExtension.value ? ui.editExtension.valueAsNumber : null;
+    const thickness = ui.editThickness.valueAsNumber;
+    if ((override !== null && !(override >= 0)) || (tensile && (!(gauge >= 0) || (extension !== null && !(gauge > 0 && extension >= 0)))) ||
+        (!tensile && !(thickness > 0))) {
+      message(ui.seriesStatus, "Controlla il risultato e le misure del provino.", true);
+      return;
+    }
+    if (await editSeries({ action: "review", kind, index, override, gauge, extension, thickness: tensile ? 0 : thickness })) {
+      editing = undefined;
+      ui.elongationForm.hidden = true;
+      message(ui.seriesStatus, "Modifica confermata.");
+      message(ui.reportStatus, "");
+      controls();
+    }
+  });
+  ui.elongationCancel.addEventListener("click", () => {
+    editing = undefined;
+    ui.elongationForm.hidden = true;
+    message(ui.seriesStatus, "");
+    controls();
+  });
+  registerTear = result => perform(async () => {
+    await ensureJob();
+    await localRequest("serie", { action: "tear", kind: "tear", ...result });
+    completionPending = true;
+    await reloadSeries();
+    message(ui.seriesStatus, "Provino di lacerazione registrato.");
+    return true;
+  }, ui.seriesStatus);
+  updateTearControls = controls;
+
+  ui.tearDriveForm.addEventListener("submit", event => {
+    event.preventDefault();
+    if (ui.tearStartAuto.disabled) return;
+    perform(async () => {
+      showTearActionError("");
+      const tearThickness = ui.tearDriveThickness.valueAsNumber;
+      if (!(tearThickness > 0)) {
+        throw new Error("Inserisci uno spessore del provino maggiore di zero.");
+      }
+      await ensureJob();
+      await prepareDrive();
+      await localRequest("acquisisci", { port: ui.livePort.value, automatic: true, rupture: true, tearAuto: true, tearThickness });
+      completionPending = true;
+      clearTearCurve();
+      renderLive(await localRequest("stato"));
+    }, ui.tearActionError);
+  });
+  ui.tearFinishLive.addEventListener("click", () => {
+    showTearActionError("");
+    sendAction("termina", {}, ui.tearActionError);
+  });
+  ui.tearUseLive.addEventListener("click", () => useRecordedTear?.(view.tearFilename));
+  ui.liveStop.addEventListener("click", () => sendAction("termina", {}));
+  ui.crossheadConnect.addEventListener("click", () => {
+    endJog();
+    if (active && view.manual) {
+      autoConnect = false;
+      sendAction("termina", {}, ui.crossheadStatus);
+    } else if (!active) {
+      autoConnect = true;
+      nextConnect = 0;
+      connectIfAvailable();
+    }
+  });
+  ui.crossheadPanel.addEventListener("click", event => {
+    const button = event.target.closest("[data-motion]:not([data-jog])");
+    if (!button || button.disabled) return;
+    const command = button.dataset.motion;
+    if (command === "stop") {
+      endJog();
+      if (!view.manual || view.phase !== "manual") {
+        sendAction("termina", {}, ui.crossheadStatus);
+        return;
+      }
+    }
+    sendAction("traversa", { action: command, revision: view.motionRevision }, ui.crossheadStatus);
+  });
+  for (const button of ui.crossheadPanel.querySelectorAll("[data-jog]")) {
+    button.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || button.disabled || jog) return;
+      button.setPointerCapture(event.pointerId);
+      beginJog(button, { pointerId: event.pointerId, pointerType: event.pointerType });
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      button.addEventListener(type, event => {
+        if (jog?.pointerId === event.pointerId) endJog();
+      });
+    }
+    button.addEventListener("keydown", event => {
+      if (event.key !== " " && event.key !== "Enter") return;
+      event.preventDefault();
+      if (!event.repeat) beginJog(button, { key: event.key });
+    });
+    button.addEventListener("keyup", event => {
+      if (jog?.key === event.key) {
+        event.preventDefault();
+        endJog();
+      }
+    });
+    button.addEventListener("blur", () => {
+      if (jog?.button === button) endJog();
+    });
+  }
+  window.addEventListener("mouseup", event => {
+    if (jog?.pointerType === "mouse" && event.button === 0) endJog();
+  }, true);
+  window.addEventListener("blur", endJog);
+  window.addEventListener("pagehide", () => {
+    endJog();
+    if (ui.extensionPort.value) localRequest("estensimetro", { port: "" }, true).catch(() => {});
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) endJog();
+  });
+  ui.settingsOpen.addEventListener("click", async () => {
+    ui.settingsDialog.showModal();
+    message(ui.settingsStatus, "");
+    try {
+      ui.settingsFolder.value = (await localRequest("impostazioni")).folder;
+    } catch (error) {
+      message(ui.settingsStatus, error.message, true);
+    }
+  });
+  async function saveFolder(choose) {
+    if (ui.settingsPick.disabled) return;
+    ui.settingsPick.disabled = ui.settingsSave.disabled = true;
+    if (choose) message(ui.settingsStatus, "Apertura del selettore cartelle di Windows…");
+    try {
+      const settings = await localRequest("impostazioni", { folder: ui.settingsFolder.value, choose });
+      if (settings) {
+        ui.settingsFolder.value = settings.folder;
+        message(ui.settingsStatus, "Cartella di salvataggio aggiornata.");
+      } else if (choose) {
+        message(ui.settingsStatus, "");
+      }
+    } catch (error) {
+      message(ui.settingsStatus, error.message, true);
+    } finally {
+      ui.settingsPick.disabled = ui.settingsSave.disabled = false;
+    }
+  }
+  ui.settingsForm.addEventListener("submit", event => {
+    event.preventDefault();
+    saveFolder(false);
+  });
+  ui.settingsPick.addEventListener("click", () => saveFolder(true));
+  ui.settingsClose.addEventListener("click", () => ui.settingsDialog.close());
+
+  ui.liveExit.addEventListener("click", () => {
+    if (!action && !ended) {
+      endJog();
+      sendAction("esci", {});
+    }
+  });
+  ui.liveRefresh.addEventListener("click", reloadPorts);
+  ui.livePort.addEventListener("change", () => {
+    refreshExtensionPorts();
+    autoConnect = true;
+    nextConnect = 0;
+    controls();
+    connectIfAvailable();
+  });
+  ui.extensionPort.addEventListener("change", updateSensorPreview);
+  ui.liveModes.addEventListener("click", event => {
+    const button = event.target.closest("[data-mode]");
+    if (button && !button.disabled) showMode(button.dataset.mode);
+  });
+  new ResizeObserver(() => plotLoad(ui.liveChart, lastChart, undefined, "Sforzo (N/mm²)")).observe(ui.liveChart);
+  new ResizeObserver(() => plotLoad(ui.tearLiveChart, view.tearPoints || [])).observe(ui.tearLiveChart);
+  showJob();
+  showMode(mode);
+  reloadPorts();
+  reloadSeries(true).catch(error => message(ui.seriesStatus, error.message, true));
+  poll();
+}
+
+{
+  let tearPoints = [];
+  let selectedInterval;
+  let registered = false;
+
+  clearTearCurve = () => {
+    tearPoints = [];
+    tearCanRegister = false;
+    ui.tearAnalysis.hidden = true;
+    ui.tearSource.textContent = "";
+    ui.tearSource.classList.remove("error");
+  };
+
+  function calculateTear() {
+    if (!tearPoints.length) return;
+    const first = ui.tearStart.valueAsNumber, last = ui.tearEnd.valueAsNumber;
+    const thickness = ui.tearThickness.valueAsNumber;
+    let problem = "";
+    let count = 0, sum = 0, min = Infinity, max = -Infinity;
+    if (!Number.isFinite(first) || !Number.isFinite(last) || first > last ||
+        first < tearPoints[0].seconds || last > tearPoints.at(-1).seconds) {
+      problem = "Scegli un intervallo compreso nella registrazione.";
+    } else if (ui.tearThickness.value && (!Number.isFinite(thickness) || thickness <= 0)) {
+      problem = "Inserisci uno spessore maggiore di zero.";
+    } else {
+      for (const point of tearPoints) {
+        if (point.seconds < first) continue;
+        if (point.seconds > last) break;
+        count++;
+        sum += point.load;
+        min = Math.min(min, point.load);
+        max = Math.max(max, point.load);
+      }
+      if (!count) problem = "L’intervallo non contiene campioni.";
+      else if (thickness > 0 && !Number.isFinite(max / thickness)) {
+        problem = "Lo spessore è troppo piccolo per calcolare il risultato per millimetro.";
+      }
+    }
+    ui.tearStatus.textContent = problem;
+    ui.tearStatus.classList.toggle("error", Boolean(problem));
+    ui.tearResults.hidden = Boolean(problem);
+    selectedInterval = problem ? undefined : [first, last];
+    if (!problem) {
+      const mean = sum / count;
+      ui.tearMean.textContent = `${loadFormat.format(mean)} N`;
+      ui.tearMin.textContent = `${loadFormat.format(min)} N`;
+      ui.tearMax.textContent = `${loadFormat.format(max)} N`;
+      ui.tearCount.textContent = integer.format(count);
+      ui.tearNormalized.hidden = !(thickness > 0);
+      if (thickness > 0) ui.tearStrength.textContent = `${loadFormat.format(max / thickness)} N/mm`;
+    }
+    plotLoad(ui.tearChart, tearPoints, selectedInterval);
+    const result = !problem && thickness > 0 && max > 0
+      ? { force: max, thickness, from: first, to: last, samples: count }
+      : null;
+    tearCanRegister = !registered && Boolean(result);
+    updateTearControls();
+    return result;
+  }
+
+  loadTearCurve = async (source, read) => {
+    if (tearLoading) return;
+    tearLoading = true;
+    ui.tearFile.disabled = true;
+    tearCanRegister = false;
+    updateTearControls();
+    try {
+      tearPoints = readLoadCSV(await read());
+      registered = false;
+      ui.tearSource.textContent = source;
+      ui.tearAnalysis.hidden = false;
+      ui.tearStart.value = tearPoints[0].seconds;
+      ui.tearEnd.value = tearPoints.at(-1).seconds;
+      ui.tearThickness.value = "";
+      calculateTear();
+    } catch (error) {
+      tearPoints = [];
+      ui.tearAnalysis.hidden = true;
+      ui.tearSource.textContent = error.message;
+      ui.tearSource.classList.add("error");
+      return;
+    } finally {
+      tearLoading = false;
+      ui.tearFile.value = "";
+      ui.tearFile.disabled = false;
+      updateTearControls();
+    }
+    ui.tearSource.classList.remove("error");
+  };
+
+  useRecordedTear = name => loadTearCurve(name, async () => {
+    const response = await fetch("lacerazione.csv");
+    if (!response.ok) throw new Error("La curva registrata non è disponibile.");
+    if (Number(response.headers.get("Content-Length")) > fileSizeLimit) {
+      throw new Error("Il lettore accetta CSV fino a 16 MiB.");
+    }
+    return response.text();
+  });
+
+  ui.tearFile.addEventListener("change", () => {
+    const file = ui.tearFile.files[0];
+    if (!file) return;
+    loadTearCurve(file.name, () => {
+      if (file.size > fileSizeLimit) throw new Error("Il lettore accetta CSV fino a 16 MiB.");
+      return file.text();
+    });
+  });
+  for (const field of [ui.tearStart, ui.tearEnd, ui.tearThickness]) {
+    field.addEventListener("change", calculateTear);
+  }
+  function summarizeTearCurve(points) {
+    const indices = new Set([0, points.length - 1]);
+    const blockSize = Math.ceil(points.length / 64);
+    for (let start = 0; start < points.length; start += blockSize) {
+      let low = start, high = start;
+      for (let i = start + 1; i < Math.min(start + blockSize, points.length); i++) {
+        if (points[i].load < points[low].load) low = i;
+        if (points[i].load > points[high].load) high = i;
+      }
+      indices.add(low);
+      indices.add(high);
+    }
+    return [...indices].sort((a, b) => a - b).map(i => ({ seconds: points[i].seconds, load: points[i].load }));
+  }
+
+  ui.tearAdd.addEventListener("click", async () => {
+    const result = calculateTear();
+    if (!result || registered || !registerTear) return;
+    if (await registerTear({ ...result, curve: summarizeTearCurve(tearPoints) })) {
+      registered = true;
+      tearCanRegister = false;
+      updateTearControls();
+    }
+  });
+  ui.tearForm.addEventListener("submit", event => {
+    event.preventDefault();
+    calculateTear();
+  });
+  new ResizeObserver(() => plotLoad(ui.tearChart, tearPoints, selectedInterval)).observe(ui.tearChart);
+}
+</script>
+</body>
+</html>
