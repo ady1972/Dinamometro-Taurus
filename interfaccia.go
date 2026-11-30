@@ -382,7 +382,7 @@ func (s *liveSession) snapshot() liveStatus {
 	return status
 }
 
-func runLR5KDesktop(browser func(string) error, ports func() ([]string, error), open, openSensor func(string) (livePort, error), folderPicker func(string) (string, error)) error {
+func runLR5KDesktop(browser func(string) error, ports func() ([]string, error), open, openSensor func(string) (livePort, error), folderPicker func(string) (string, error), archivePicker func(string, string) (string, error)) error {
 	cache, err := os.UserCacheDir()
 	if err != nil {
 		return err
@@ -471,7 +471,7 @@ func runLR5KDesktop(browser func(string) error, ports func() ([]string, error), 
 		w.WriteHeader(http.StatusNoContent)
 	})
 	session.registerSeriesRoutes(mux)
-	session.registerJobRoutes(mux, folderPicker)
+	session.registerJobRoutes(mux, folderPicker, archivePicker, browser)
 	mux.HandleFunc("POST /traversa", func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
 			Action   string `json:"action"`

@@ -165,7 +165,10 @@ func (s *liveSession) controlCrosshead(ctx context.Context, name string) (result
 	var pendingConfirmation byte
 	var tag = byte(0x6f)
 	var deadline, stoppedAt time.Time
+	var nextStatusAt time.Time
 	var sawMotion, moving, checkJog bool
+	var lastJogOpcode byte
+	var lastJogStatus string
 	var loadPosition *specimenPosition
 	state := "checking"
 
@@ -295,8 +298,18 @@ func (s *liveSession) controlCrosshead(ctx context.Context, name string) (result
 			s.mu.Unlock()
 			if stillHeld {
 				sawMotion = false
-				err = sendLR5KByte(port, jogOpcode(action))
+				lastJogOpcode = jogOpcode(action)
+				lastJogStatus = ""
+				deadline = now.Add(responseTimeout)
+				err = sendLR5KByte(port, lastJogOpcode)
 			}
+		case state == "jogging" && !sawMotion && !now.Before(deadline):
+			s.mu.Lock()
+			s.holdID = ""
+			s.advanceMotionRevision()
+			s.mu.Unlock()
+			checkJog = true
+			err = sendConfirmed(crossheadStop, "stopping")
 		case (state == "returning" || state == "returning-test") && !now.Before(deadline):
 			return fmt.Errorf("rientro a zero non confermato entro il tempo di sorveglianza")
 		case state != "ready" && state != "jogging" && !now.Before(deadline):
@@ -304,6 +317,19 @@ func (s *liveSession) controlCrosshead(ctx context.Context, name string) (result
 		}
 		if err != nil {
 			return err
+		}
+		// WinDAP polls with D2 7F throughout the serial session. The tag is
+		// separate from the tags 70–7E used for STOP and zero confirmation.
+		if !now.Before(nextStatusAt) {
+			request := []byte{0xd2, 0x7f}
+			n, err := port.Write(request)
+			if err != nil {
+				return fmt.Errorf("richiesta stato LR5K: %w", err)
+			}
+			if n != len(request) {
+				return fmt.Errorf("richiesta stato LR5K incompleta")
+			}
+			nextStatusAt = now.Add(10 * time.Second)
 		}
 		n, err := port.Read(buffer[:])
 		if err != nil {
@@ -327,6 +353,7 @@ func (s *liveSession) controlCrosshead(ctx context.Context, name string) (result
 			case 0xb6:
 				moving = argument&0x0f != 0
 				if state == "jogging" {
+					lastJogStatus = fmt.Sprintf("B6 %02X", argument)
 					s.mu.Lock()
 					s.status.MotionConfirmed = moving
 					s.mu.Unlock()
@@ -409,7 +436,11 @@ func (s *liveSession) controlCrosshead(ctx context.Context, name string) (result
 					s.status.ZeroSet = true
 				}
 				if checkJog && !sawMotion {
-					s.status.MotionNote = "Comando inviato. La LR5K non ha confermato il movimento."
+					if lastJogStatus == "" {
+						s.status.MotionNote = fmt.Sprintf("Comando %02X inviato. Nessuna risposta B6 dalla LR5K.", lastJogOpcode)
+					} else {
+						s.status.MotionNote = fmt.Sprintf("Comando %02X inviato. Risposta %s senza movimento.", lastJogOpcode, lastJogStatus)
+					}
 				}
 				checkJog = false
 				state = "ready"

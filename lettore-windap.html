@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CARATTERISTICHE FISICO-MECCANICHE MATERIALI · v15</title>
+<title>CARATTERISTICHE FISICO-MECCANICHE MATERIALI · v15.1</title>
 <style>
   :root { color-scheme: light; font: 16px system-ui, sans-serif; color: #162a34; background: #f1f5f4; }
   * { box-sizing: border-box; }
@@ -90,6 +90,9 @@
   #jobTransition button, #jobComplete button { display: block; margin: 16px auto 0; }
   #settingsOpen { font-size: 1.2rem; line-height: 1; height: 39px; min-width: 39px; padding: 5px; }
   .app-dialog { width: min(520px, calc(100vw - 32px)); border: 1px solid #b5ccc7; border-radius: 12px; padding: 20px; }
+  .archive-dialog { width: min(900px, calc(100vw - 40px)); max-height: 85vh; overflow: auto; }
+  .archive-dialog details { margin: 12px 0; }
+  .archive-dialog summary { cursor: pointer; }
   .app-dialog::backdrop { background: rgb(22 42 52 / 45%); }
   .dialog-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
   #settingsFolder { width: 100%; padding: 8px; }
@@ -108,7 +111,7 @@
 <body>
 <main>
   <header>
-    <div class="brand"><img src="logo-taurus-sages.png" alt="Taurus Sages" width="144" height="116"><h1>CARATTERISTICHE FISICO-MECCANICHE MATERIALI <span class="app-version">v15</span></h1></div>
+    <div class="brand"><img src="logo-taurus-sages.png" alt="Taurus Sages" width="144" height="116"><h1>CARATTERISTICHE FISICO-MECCANICHE MATERIALI <span class="app-version">v15.1</span></h1></div>
     <div id="headerActions" class="header-actions" hidden>
       <label>Porta <select id="livePort" aria-label="Porta seriale"></select></label>
       <button id="liveRefresh" class="secondary" type="button">Aggiorna porte</button>
@@ -128,6 +131,12 @@
       </div>
     </form>
     <p id="settingsStatus" role="status"></p>
+  </dialog>
+  <dialog id="archiveDialog" class="app-dialog archive-dialog" aria-labelledby="archiveTitle">
+    <h2 id="archiveTitle">Risultati archiviati</h2>
+    <p id="archiveMetadata"></p>
+    <div id="archiveResults"></div>
+    <form method="dialog" class="dialog-actions"><button type="submit">Chiudi</button></form>
   </dialog>
   <dialog id="jobTransition" class="app-dialog" aria-labelledby="jobTransitionTitle" aria-describedby="jobTransitionNote">
     <h2 id="jobTransitionTitle">Prepara il provino per la lacerazione</h2>
@@ -271,8 +280,11 @@
       <section id="seriesPanel" aria-labelledby="seriesTitle" hidden>
         <h2 id="seriesTitle" tabindex="-1">RISULTATI TEST</h2>
         <div class="toolbar">
+          <button id="archiveReport" type="button" class="secondary">APRI REPORT</button>
+          <button id="archiveData" type="button" class="secondary">APRI DATI</button>
           <label>Apri CSV prove <input id="seriesImport" type="file" accept=".csv,text/csv"></label>
         </div>
+        <p id="archiveStatus" role="status"></p>
         <p id="seriesProgress"></p>
         <p id="seriesStatus" role="status"></p>
         <div id="seriesTableWrap" class="table-wrap" hidden>
@@ -727,6 +739,89 @@ if (liveDesktop) {
   const testNames = { tensile: "Carico di rottura", tear: "Lacerazione" };
   const unit = kind => kind === "tensile" ? "N/mm²" : "N/mm";
   const metric = (kind, result) => result.override ?? result.force / (kind === "tensile" ? result.area : result.thickness);
+  const archiveDialog = document.getElementById("archiveDialog");
+  const archiveReport = document.getElementById("archiveReport");
+  const archiveData = document.getElementById("archiveData");
+  const archiveStatus = document.getElementById("archiveStatus");
+
+  function showArchive(data) {
+    const fields = [data.name, "Sola lettura"];
+    if (data.job) {
+      const {date, material, supplier, lot, partControl} = data.job;
+      fields.push(date.split("-").reverse().join("/"), material, supplier, `Lotto ${lot}`, partControl);
+    }
+    document.getElementById("archiveMetadata").textContent = fields.filter(Boolean).join(" · ");
+    const results = document.getElementById("archiveResults");
+    results.replaceChildren();
+    for (const kind of ["tensile", "tear"]) {
+      const specimens = data[kind].results || [];
+      if (!specimens.length) continue;
+      const heading = document.createElement("h3");
+      heading.textContent = testNames[kind];
+      results.append(heading);
+      specimens.forEach((result, index) => {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        const values = [`Provino ${index + 1} di ${data[kind].target}`];
+        const format = loadFormat.format;
+        if (result.skipped) {
+          values.push("Saltata");
+        } else {
+          values.push(`${format(metric(kind, result))} ${unit(kind)}`);
+          if (kind === "tear") {
+            values.push(`Spessore ${format(result.thickness)} mm`);
+          } else if (result.extension !== undefined && result.gauge > 0) {
+            values.push(`Allungamento ${format(result.extension / result.gauge * 100)} %`);
+          } else {
+            values.push("Allungamento non misurato");
+          }
+        }
+        summary.textContent = values.join(" · ");
+        details.append(summary);
+        results.append(details);
+        if (result.skipped || !result.curve?.length) {
+          const note = document.createElement("p");
+          note.textContent = "Curva non disponibile.";
+          details.append(note);
+          return;
+        }
+        const canvas = document.createElement("canvas");
+        const label = `${testNames[kind]} (${unit(kind)})`;
+        canvas.setAttribute("role", "img");
+        canvas.setAttribute("aria-label", `${label} nel tempo, provino ${index + 1}`);
+        details.append(canvas);
+        const factor = kind === "tensile" ? result.area : result.thickness;
+        const peak = Math.max(0, ...result.curve.map(point => point.load)) || result.force;
+        const points = result.curve.map(point => ({
+          seconds: point.seconds,
+          load: result.override === undefined ? point.load / factor : peak ? point.load / peak * result.override : 0
+        }));
+        details.addEventListener("toggle", () => {
+          if (details.open) plotLoad(canvas, points, null, label);
+        });
+      });
+    }
+    archiveDialog.showModal();
+    const first = results.querySelector("details");
+    if (first) first.open = true;
+  }
+
+  async function openArchive(kind) {
+    archiveReport.disabled = archiveData.disabled = true;
+    message(archiveStatus, "");
+    try {
+      const data = await localRequest(`archivio/${kind}`, {});
+      if (data) showArchive(data);
+    } catch (error) {
+      message(archiveStatus, error.message, true);
+    } finally {
+      archiveReport.disabled = archiveData.disabled = false;
+    }
+  }
+
+  archiveReport.addEventListener("click", () => openArchive("report"));
+  archiveData.addEventListener("click", () => openArchive("dati"));
+
   function nextKind() {
     const job = series?.job;
     if (!job || (!series.tensile.results.length && !series.tear.results.length)) {
@@ -869,7 +964,8 @@ if (liveDesktop) {
 
   function beginJog(button, input) {
     if (jog || button.disabled || document.hidden) return;
-    const press = { button, hold: crypto.randomUUID(), revision: view.motionRevision, ...input };
+    const hold = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
+    const press = { button, hold, revision: view.motionRevision, ...input };
     jog = press;
     controls();
 

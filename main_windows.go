@@ -176,7 +176,7 @@ func run() error {
 	case len(os.Args) == 1:
 		return runLR5KDesktop(openBrowserTarget, listPorts, func(name string) (livePort, error) {
 			return openLR5KPort(name, true)
-		}, openExtensometerPort, pickReportFolder)
+		}, openExtensometerPort, pickReportFolder, pickArchiveFile)
 	case len(os.Args) == 2 && os.Args[1] == "--archivio":
 		return openViewer()
 	case len(os.Args) == 2 && os.Args[1] == "--porte":

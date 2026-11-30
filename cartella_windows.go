@@ -26,6 +26,7 @@ var (
 const (
 	releaseCOMObject     = 2
 	dialogShow           = 3
+	dialogSetFileTypes   = 4
 	dialogSetOptions     = 9
 	dialogGetOptions     = 10
 	dialogSetFolder      = 12
@@ -44,12 +45,24 @@ type fileSystemItem struct {
 
 func folderDialogError(operation string, status uintptr) error {
 	if int32(status) < 0 {
-		return fmt.Errorf("selettore cartelle di Windows, %s (0x%08X)", operation, uint32(status))
+		return fmt.Errorf("selettore di Windows, %s (0x%08X)", operation, uint32(status))
 	}
 	return nil
 }
 
 func pickReportFolder(initial string) (string, error) {
+	return pickWindowsPath(initial, "Scegli la cartella dei rapporti LR5K", "")
+}
+
+func pickArchiveFile(initial, extension string) (string, error) {
+	title := "Apri report PDF"
+	if extension == ".csv" {
+		title = "Apri dati CSV"
+	}
+	return pickWindowsPath(initial, title, extension)
+}
+
+func pickWindowsPath(initial, caption, extension string) (string, error) {
 	// This is a synchronous Shell dialog. Keep creation, Show and release on
 	// the same STA thread and associate the dialog with the foreground window.
 	runtime.LockOSThread()
@@ -72,18 +85,30 @@ func pickReportFolder(initial string) (string, error) {
 	}
 	defer func() { syscall.SyscallN(dialog.methods[releaseCOMObject], uintptr(unsafe.Pointer(dialog))) }()
 
-	const folderOptions = 0x00000008 | 0x00000020 | 0x00000040 | 0x00000800 // NOCHANGEDIR, PICKFOLDERS, FORCEFILESYSTEM, PATHMUSTEXIST
+	dialogOptions := uintptr(0x08 | 0x40 | 0x800) // NOCHANGEDIR, FORCEFILESYSTEM, PATHMUSTEXIST
+	if extension == "" {
+		dialogOptions |= 0x20 // PICKFOLDERS
+	} else {
+		dialogOptions |= 0x1000 // FILEMUSTEXIST
+		label, _ := syscall.UTF16PtrFromString(caption)
+		pattern, _ := syscall.UTF16PtrFromString("*" + extension)
+		filter := struct{ label, pattern *uint16 }{label, pattern}
+		status, _, _ = syscall.SyscallN(dialog.methods[dialogSetFileTypes], uintptr(unsafe.Pointer(dialog)), 1, uintptr(unsafe.Pointer(&filter)))
+		if err := folderDialogError("impostazione del filtro", status); err != nil {
+			return "", err
+		}
+	}
 	var options uint32
 	status, _, _ = syscall.SyscallN(dialog.methods[dialogGetOptions], uintptr(unsafe.Pointer(dialog)), uintptr(unsafe.Pointer(&options)))
 	if err := folderDialogError("lettura delle opzioni", status); err != nil {
 		return "", err
 	}
-	status, _, _ = syscall.SyscallN(dialog.methods[dialogSetOptions], uintptr(unsafe.Pointer(dialog)), uintptr(options|folderOptions))
+	status, _, _ = syscall.SyscallN(dialog.methods[dialogSetOptions], uintptr(unsafe.Pointer(dialog)), uintptr(options)|dialogOptions)
 	if err := folderDialogError("impostazione delle opzioni", status); err != nil {
 		return "", err
 	}
 
-	title, _ := syscall.UTF16PtrFromString("Scegli la cartella dei rapporti LR5K")
+	title, _ := syscall.UTF16PtrFromString(caption)
 	syscall.SyscallN(dialog.methods[dialogSetTitle], uintptr(unsafe.Pointer(dialog)), uintptr(unsafe.Pointer(title)))
 	setInitialReportFolder(dialog, initial)
 
@@ -98,7 +123,7 @@ func pickReportFolder(initial string) (string, error) {
 
 	var item *fileSystemItem
 	status, _, _ = syscall.SyscallN(dialog.methods[dialogGetResult], uintptr(unsafe.Pointer(dialog)), uintptr(unsafe.Pointer(&item)))
-	if err := folderDialogError("lettura della cartella scelta", status); err != nil {
+	if err := folderDialogError("lettura della selezione", status); err != nil {
 		return "", err
 	}
 	defer func() { syscall.SyscallN(item.methods[releaseCOMObject], uintptr(unsafe.Pointer(item))) }()

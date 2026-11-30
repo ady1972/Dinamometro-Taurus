@@ -324,7 +324,7 @@ func readExportSettings(cache string) (exportSettings, error) {
 	return settings, json.Unmarshal(data, &settings)
 }
 
-func (s *liveSession) registerJobRoutes(mux *http.ServeMux, pickFolder func(string) (string, error)) {
+func (s *liveSession) registerJobRoutes(mux *http.ServeMux, pickFolder func(string) (string, error), pickArchive func(string, string) (string, error), openPDF func(string) error) {
 	var settingsMutex sync.Mutex
 	var folderDialogMutex sync.Mutex
 	mux.HandleFunc("POST /scheda", func(w http.ResponseWriter, r *http.Request) {
@@ -430,6 +430,64 @@ func (s *liveSession) registerJobRoutes(mux *http.ServeMux, pickFolder func(stri
 		}
 		writeLocalJSON(w, settings)
 	})
+	for route, extension := range map[string]string{"POST /archivio/report": ".pdf", "POST /archivio/dati": ".csv"} {
+		mux.HandleFunc(route, func(w http.ResponseWriter, _ *http.Request) {
+			if pickArchive == nil {
+				http.Error(w, "Il selettore dei file richiede l’applicazione Windows.", http.StatusNotImplemented)
+				return
+			}
+			if !folderDialogMutex.TryLock() {
+				http.Error(w, "Un selettore è già aperto.", http.StatusConflict)
+				return
+			}
+			defer folderDialogMutex.Unlock()
+			settingsMutex.Lock()
+			settings, err := readExportSettings(s.cache)
+			settingsMutex.Unlock()
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			folder := settings.Folder
+			if extension == ".csv" {
+				folder = filepath.Join(folder, "dati")
+			}
+			if info, err := os.Stat(folder); err != nil || !info.IsDir() {
+				http.Error(w, "Cartella di archivio non disponibile. Salva una prova o verifica la cartella nelle impostazioni.", http.StatusNotFound)
+				return
+			}
+			path, err := pickArchive(folder, extension)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			if path == "" {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() || !strings.EqualFold(filepath.Ext(path), extension) {
+				http.Error(w, "Seleziona un file "+extension+" valido.", http.StatusBadRequest)
+				return
+			}
+			if extension == ".pdf" {
+				if err := openPDF(path); err != nil {
+					http.Error(w, "Windows non ha aperto il report PDF.", http.StatusInternalServerError)
+					return
+				}
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			store, err := readArchivedCSV(path)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			writeLocalJSON(w, struct {
+				Name string `json:"name"`
+				seriesStore
+			}{filepath.Base(path), store})
+		})
+	}
 	mux.HandleFunc("POST /scheda/salva", func(w http.ResponseWriter, _ *http.Request) {
 		s.mu.Lock()
 		store, locked := s.series, s.seriesLocked()
@@ -544,4 +602,38 @@ func writeReportPair(files reportFiles, pdfData, csvData []byte) (bool, error) {
 		return false, errors.Join(err, os.Remove(files.PDF), os.Remove(files.CSV))
 	}
 	return true, nil
+}
+
+// Preview exports without changing the current session or importing results.
+func readArchivedCSV(path string) (seriesStore, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return seriesStore{}, err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return seriesStore{}, err
+	}
+	if info.Size() > maxJobCSVBytes {
+		return seriesStore{}, fmt.Errorf("il CSV supera la dimensione massima consentita")
+	}
+	store, jobErr := readJobCSV(io.LimitReader(file, maxJobCSVBytes))
+	if jobErr == nil {
+		return store, nil
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return seriesStore{}, err
+	}
+	series, err := readSeriesCSV(io.LimitReader(file, maxJobCSVBytes))
+	if err != nil {
+		return seriesStore{}, jobErr
+	}
+	store = seriesStore{Tensile: newSeries("tensile"), Tear: newSeries("tear")}
+	if series.Kind == "tensile" {
+		store.Tensile = series
+	} else {
+		store.Tear = series
+	}
+	return store, nil
 }
