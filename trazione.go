@@ -55,15 +55,16 @@ type tensileFrame struct {
 }
 
 type tensileLink struct {
-	port         livePort
-	session      *liveSession
-	sensor       *extensometer
-	replies      crossheadReplies
-	buffer       [256]byte
-	unread       []byte
-	receivedAt   time.Time
-	nextStatusAt time.Time
-	motion       byte
+	port                livePort
+	session             *liveSession
+	sensor              *extensometer
+	sensorGaugeOffsetMM float64
+	replies             crossheadReplies
+	buffer              [256]byte
+	unread              []byte
+	receivedAt          time.Time
+	nextStatusAt        time.Time
+	motion              byte
 }
 
 func (t *tensileLink) write(packet []byte) error {
@@ -217,10 +218,10 @@ func (t *tensileLink) record(ctx context.Context, output loadCSV, started time.T
 				switch {
 				case !valid:
 					t.session.status.ExtensionNotice = "Nessuna lettura valida per azzerare l’estensimetro all’inizio del carico."
-				case distance <= sensorGaugeOffsetMM:
-					t.session.status.ExtensionNotice = fmt.Sprintf("La distanza iniziale del sensore deve essere maggiore di %.0f mm per calcolare l’allungamento percentuale.", sensorGaugeOffsetMM)
+				case distance <= t.sensorGaugeOffsetMM:
+					t.session.status.ExtensionNotice = fmt.Sprintf("La distanza iniziale del sensore deve essere maggiore di %g mm per calcolare l’allungamento percentuale.", t.sensorGaugeOffsetMM)
 				default:
-					t.session.status.Gauge = distance - sensorGaugeOffsetMM
+					t.session.status.Gauge = distance - t.sensorGaugeOffsetMM
 				}
 			}
 			t.session.status.ExtensionNow = t.sensor.extensionAt(frame.at)
@@ -341,7 +342,7 @@ func (s *liveSession) runDrivenTest(ctx context.Context, settings liveSettings) 
 		resultErr = errors.Join(resultErr, stopLR5KReadings(port))
 	}()
 
-	link := tensileLink{port: port, session: s, sensor: sensor, nextStatusAt: time.Now().Add(10 * time.Second)}
+	link := tensileLink{port: port, session: s, sensor: sensor, sensorGaugeOffsetMM: settings.sensorGaugeOffsetMM, nextStatusAt: time.Now().Add(10 * time.Second)}
 	if !s.tensilePhase(ctx, "preparing") {
 		return "", ctx.Err()
 	}

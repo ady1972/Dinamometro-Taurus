@@ -27,17 +27,18 @@ type livePort interface {
 }
 
 type liveSettings struct {
-	Port          string  `json:"port"`
-	Area          float64 `json:"area"`
-	Rupture       bool    `json:"rupture"`
-	Manual        bool    `json:"manual"`
-	Automatic     bool    `json:"automatic"`
-	SeriesTarget  int     `json:"seriesTarget"`
-	Gauge         float64 `json:"gauge"`
-	ExtensionPort string  `json:"extensionPort"`
-	InvertSensor  bool    `json:"invertSensor"`
-	TearAuto      bool    `json:"tearAuto"`
-	TearThickness float64 `json:"tearThickness"`
+	sensorGaugeOffsetMM float64
+	Port                string  `json:"port"`
+	Area                float64 `json:"area"`
+	Rupture             bool    `json:"rupture"`
+	Manual              bool    `json:"manual"`
+	Automatic           bool    `json:"automatic"`
+	SeriesTarget        int     `json:"seriesTarget"`
+	Gauge               float64 `json:"gauge"`
+	ExtensionPort       string  `json:"extensionPort"`
+	InvertSensor        bool    `json:"invertSensor"`
+	TearAuto            bool    `json:"tearAuto"`
+	TearThickness       float64 `json:"tearThickness"`
 }
 
 type livePoint struct {
@@ -91,6 +92,7 @@ type liveStatus struct {
 }
 
 type liveSession struct {
+	settingsMu     sync.Mutex
 	mu             sync.Mutex
 	status         liveStatus
 	last           time.Time
@@ -124,6 +126,13 @@ func (s *liveSession) start(settings liveSettings) error {
 		if !settings.Automatic || settings.TearAuto || settings.Manual || !comName.MatchString(settings.ExtensionPort) || settings.ExtensionPort == settings.Port || s.openSensor == nil {
 			return fmt.Errorf("scegli una porta COM dell’estensimetro distinta da quella della LR5K")
 		}
+		s.settingsMu.Lock()
+		saved, err := readExportSettings(s.cache)
+		s.settingsMu.Unlock()
+		if err != nil {
+			return fmt.Errorf("lettura della correzione del sensore: %w", err)
+		}
+		settings.sensorGaugeOffsetMM = saved.SensorGaugeOffsetMM
 		settings.Gauge = 0 // Measure the usable length at the start of load.
 	}
 	s.mu.Lock()

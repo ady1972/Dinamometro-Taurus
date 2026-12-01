@@ -304,11 +304,12 @@ func readJobCSV(source io.Reader) (seriesStore, error) {
 }
 
 type exportSettings struct {
-	Folder string `json:"folder"`
+	Folder              string  `json:"folder"`
+	SensorGaugeOffsetMM float64 `json:"sensorGaugeOffsetMM"`
 }
 
 func readExportSettings(cache string) (exportSettings, error) {
-	var settings exportSettings
+	settings := exportSettings{SensorGaugeOffsetMM: defaultSensorGaugeOffsetMM}
 	data, err := os.ReadFile(filepath.Join(cache, "impostazioni.json"))
 	if os.IsNotExist(err) {
 		home, homeErr := os.UserHomeDir()
@@ -321,11 +322,16 @@ func readExportSettings(cache string) (exportSettings, error) {
 	if err != nil {
 		return settings, err
 	}
-	return settings, json.Unmarshal(data, &settings)
+	if err := json.Unmarshal(data, &settings); err != nil {
+		return settings, err
+	}
+	if !finiteNonnegative(settings.SensorGaugeOffsetMM) {
+		return settings, fmt.Errorf("correzione del sensore non valida")
+	}
+	return settings, nil
 }
 
 func (s *liveSession) registerJobRoutes(mux *http.ServeMux, pickFolder func(string) (string, error), pickArchive func(string, string) (string, error), openPDF func(string) error) {
-	var settingsMutex sync.Mutex
 	var folderDialogMutex sync.Mutex
 	mux.HandleFunc("POST /scheda", func(w http.ResponseWriter, r *http.Request) {
 		var request testJob
@@ -376,9 +382,9 @@ func (s *liveSession) registerJobRoutes(mux *http.ServeMux, pickFolder func(stri
 		writeLocalJSON(w, s.series)
 	})
 	mux.HandleFunc("GET /impostazioni", func(w http.ResponseWriter, _ *http.Request) {
-		settingsMutex.Lock()
+		s.settingsMu.Lock()
 		settings, err := readExportSettings(s.cache)
-		settingsMutex.Unlock()
+		s.settingsMu.Unlock()
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -387,11 +393,12 @@ func (s *liveSession) registerJobRoutes(mux *http.ServeMux, pickFolder func(stri
 	})
 	mux.HandleFunc("POST /impostazioni", func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
-			exportSettings
-			Choose bool `json:"choose"`
+			Folder              string   `json:"folder"`
+			SensorGaugeOffsetMM *float64 `json:"sensorGaugeOffsetMM"`
+			Choose              bool     `json:"choose"`
 		}
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32768)).Decode(&request); err != nil {
-			http.Error(w, "Cartella non valida.", http.StatusBadRequest)
+			http.Error(w, "Impostazioni non valide.", http.StatusBadRequest)
 			return
 		}
 		folder := strings.TrimSpace(request.Folder)
@@ -416,14 +423,29 @@ func (s *liveSession) registerJobRoutes(mux *http.ServeMux, pickFolder func(stri
 			}
 			folder = selected
 		}
-		info, err := os.Stat(folder)
-		if err != nil || !filepath.IsAbs(folder) || !info.IsDir() {
-			http.Error(w, "Indica una cartella esistente con percorso completo.", http.StatusBadRequest)
+		s.settingsMu.Lock()
+		defer s.settingsMu.Unlock()
+		settings, err := readExportSettings(s.cache)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		settings := exportSettings{Folder: filepath.Clean(folder)}
-		settingsMutex.Lock()
-		defer settingsMutex.Unlock()
+		folder = filepath.Clean(folder)
+		if request.Choose || folder != filepath.Clean(settings.Folder) {
+			info, err := os.Stat(folder)
+			if err != nil || !filepath.IsAbs(folder) || !info.IsDir() {
+				http.Error(w, "Indica una cartella esistente con percorso completo.", http.StatusBadRequest)
+				return
+			}
+			settings.Folder = folder
+		}
+		if !request.Choose && request.SensorGaugeOffsetMM != nil {
+			if !finiteNonnegative(*request.SensorGaugeOffsetMM) {
+				http.Error(w, "Inserisci una correzione del sensore maggiore o uguale a zero.", http.StatusBadRequest)
+				return
+			}
+			settings.SensorGaugeOffsetMM = *request.SensorGaugeOffsetMM
+		}
 		if err := writeSeriesFile(s.cache, "impostazioni.json", settings); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -441,9 +463,9 @@ func (s *liveSession) registerJobRoutes(mux *http.ServeMux, pickFolder func(stri
 				return
 			}
 			defer folderDialogMutex.Unlock()
-			settingsMutex.Lock()
+			s.settingsMu.Lock()
 			settings, err := readExportSettings(s.cache)
-			settingsMutex.Unlock()
+			s.settingsMu.Unlock()
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
@@ -496,9 +518,9 @@ func (s *liveSession) registerJobRoutes(mux *http.ServeMux, pickFolder func(stri
 			http.Error(w, "Completa le prove selezionate prima di salvare.", http.StatusConflict)
 			return
 		}
-		settingsMutex.Lock()
+		s.settingsMu.Lock()
 		settings, err := readExportSettings(s.cache)
-		settingsMutex.Unlock()
+		s.settingsMu.Unlock()
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return

@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	extensionMaxAge     = 300 * time.Millisecond
-	sensorGaugeOffsetMM = 50.0
+	extensionMaxAge            = 300 * time.Millisecond
+	defaultSensorGaugeOffsetMM = 50.0
 )
 
 var distanceLine = regexp.MustCompile(`^D,([0-9]{1,4}\.[0-9])$`)

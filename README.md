@@ -9,13 +9,15 @@ Applicazione Windows per le prove di trazione e lacerazione con il dinamometro L
 Su Windows 11 con Go 1.22 o successivo, esegui dalla cartella del progetto:
 
 ```powershell
-go build -trimpath -ldflags "-s -w -H=windowsgui" -o LR5K-Taurus-Sages-Rapporti-v15.1.exe .
+go build -trimpath -ldflags "-s -w -H=windowsgui" -o LR5K-Taurus-Sages-Rapporti-v15.2.exe .
 ```
 
 ## Posizione carico provino
 
 Seleziona la porta seriale della LR5K e quella del sensore USB. Dopo l’azzeramento di una prova, **Torna a posizione carico provino** usa lo zero confermato dalla LR5K e misura con il sensore USB una discesa di 5 mm rispetto a quel punto. **STOP** interrompe il movimento.
 
-Il tratto utile iniziale è la distanza rilevata dal sensore al primo carico positivo meno 50 mm.
+Ogni nuova consegna incrementa la revisione (v15.2, v15.3 e così via). Usa la stessa revisione nel titolo della pagina, nel titolo dell’app e nel nome dell’eseguibile. Conserva gli eseguibili delle revisioni precedenti.
+
+Il tratto utile iniziale è la distanza rilevata dal sensore al primo carico positivo meno la correzione del sensore. Il valore predefinito è 50 mm e si può modificare in **Impostazioni**.
 
 In **RISULTATI TEST**, **APRI REPORT** apre i PDF dalla cartella dei rapporti. **APRI DATI** parte dalla sottocartella `dati` e mostra i risultati e le curve dei CSV in sola lettura.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CARATTERISTICHE FISICO-MECCANICHE MATERIALI · v15.1</title>
+<title>CARATTERISTICHE FISICO-MECCANICHE MATERIALI · v15.2</title>
 <style>
   :root { color-scheme: light; font: 16px system-ui, sans-serif; color: #162a34; background: #f1f5f4; }
   * { box-sizing: border-box; }
@@ -15,6 +15,8 @@
   header { border-top: 4px solid #11685f; padding-top: 7px; }
   section { margin-top: 10px; padding: clamp(14px, 3vw, 28px); border: 1px solid #cbd9d6; border-radius: 14px; background: white; }
   [hidden] { display: none !important; }
+  .results-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  .archive-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
   .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 22px; margin-top: 18px; }
   .test-actions { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
   #extensionInvertLabel { display: flex; gap: 6px; align-items: center; min-height: 37px; }
@@ -111,7 +113,7 @@
 <body>
 <main>
   <header>
-    <div class="brand"><img src="logo-taurus-sages.png" alt="Taurus Sages" width="144" height="116"><h1>CARATTERISTICHE FISICO-MECCANICHE MATERIALI <span class="app-version">v15.1</span></h1></div>
+    <div class="brand"><img src="logo-taurus-sages.png" alt="Taurus Sages" width="144" height="116"><h1>CARATTERISTICHE FISICO-MECCANICHE MATERIALI <span class="app-version">v15.2</span></h1></div>
     <div id="headerActions" class="header-actions" hidden>
       <label>Porta <select id="livePort" aria-label="Porta seriale"></select></label>
       <button id="liveRefresh" class="secondary" type="button">Aggiorna porte</button>
@@ -123,6 +125,10 @@
   <dialog id="settingsDialog" class="app-dialog" aria-labelledby="settingsTitle">
     <h2 id="settingsTitle">Impostazioni</h2>
     <form id="settingsForm">
+      <p><label>Correzione sensore per il tratto utile (mm)
+        <input id="settingsSensorOffset" type="number" min="0" step="any" required aria-describedby="settingsSensorOffsetHelp">
+      </label></p>
+      <p id="settingsSensorOffsetHelp">Valore sottratto alla distanza del sensore al primo carico positivo.</p>
       <p><label>Cartella di salvataggio <input id="settingsFolder" type="text" required></label></p>
       <div class="toolbar">
         <button id="settingsPick" type="button" class="secondary">Scegli cartella</button>
@@ -278,10 +284,14 @@
         </div>
       </section>
       <section id="seriesPanel" aria-labelledby="seriesTitle" hidden>
-        <h2 id="seriesTitle" tabindex="-1">RISULTATI TEST</h2>
+        <div class="results-heading">
+          <h2 id="seriesTitle" tabindex="-1">RISULTATI TEST</h2>
+          <div class="archive-actions">
+            <button id="archiveReport" type="button" class="secondary">APRI REPORT</button>
+            <button id="archiveData" type="button" class="secondary">APRI DATI</button>
+          </div>
+        </div>
         <div class="toolbar">
-          <button id="archiveReport" type="button" class="secondary">APRI REPORT</button>
-          <button id="archiveData" type="button" class="secondary">APRI DATI</button>
           <label>Apri CSV prove <input id="seriesImport" type="file" accept=".csv,text/csv"></label>
         </div>
         <p id="archiveStatus" role="status"></p>
@@ -1740,10 +1750,15 @@ if (liveDesktop) {
   ui.settingsOpen.addEventListener("click", async () => {
     ui.settingsDialog.showModal();
     message(ui.settingsStatus, "");
+    ui.settingsPick.disabled = ui.settingsSave.disabled = true;
     try {
-      ui.settingsFolder.value = (await localRequest("impostazioni")).folder;
+      const settings = await localRequest("impostazioni");
+      ui.settingsFolder.value = settings.folder;
+      ui.settingsSensorOffset.value = settings.sensorGaugeOffsetMM;
     } catch (error) {
       message(ui.settingsStatus, error.message, true);
+    } finally {
+      ui.settingsPick.disabled = ui.settingsSave.disabled = false;
     }
   });
   async function saveFolder(choose) {
@@ -1751,10 +1766,13 @@ if (liveDesktop) {
     ui.settingsPick.disabled = ui.settingsSave.disabled = true;
     if (choose) message(ui.settingsStatus, "Apertura del selettore cartelle di Windows…");
     try {
-      const settings = await localRequest("impostazioni", { folder: ui.settingsFolder.value, choose });
+      const request = { folder: ui.settingsFolder.value, choose };
+      if (!choose) request.sensorGaugeOffsetMM = ui.settingsSensorOffset.valueAsNumber;
+      const settings = await localRequest("impostazioni", request);
       if (settings) {
         ui.settingsFolder.value = settings.folder;
-        message(ui.settingsStatus, "Cartella di salvataggio aggiornata.");
+        if (!choose) ui.settingsSensorOffset.value = settings.sensorGaugeOffsetMM;
+        message(ui.settingsStatus, choose ? "Cartella di salvataggio aggiornata." : "Impostazioni salvate.");
       } else if (choose) {
         message(ui.settingsStatus, "");
       }
