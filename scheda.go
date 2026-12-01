@@ -101,6 +101,7 @@ func (s *liveSession) resetLatestResults() {
 	s.status.Filename, s.status.ResultFilename, s.status.TearFilename = "", "", ""
 	s.status.Count, s.status.Peak, s.status.BreakLoad, s.status.Points = 0, 0, nil, nil
 	s.status.ExtensionPort, s.status.ExtensionNotice = "", ""
+	s.status.InternalExtension = false
 	s.status.ExtensionNow, s.status.ExtensionBreak = nil, nil
 	s.status.Gauge = 0
 	s.status.TearPhase, s.status.TearError = "", ""

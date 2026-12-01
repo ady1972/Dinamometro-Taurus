@@ -27,6 +27,7 @@ type livePort interface {
 }
 
 type liveSettings struct {
+	InternalExtension   bool `json:"internalExtension,omitempty"`
 	sensorGaugeOffsetMM float64
 	Port                string  `json:"port"`
 	Area                float64 `json:"area"`
@@ -47,48 +48,49 @@ type livePoint struct {
 }
 
 type liveStatus struct {
-	Phase           string      `json:"phase"`
-	Error           string      `json:"error,omitempty"`
-	Count           int         `json:"count"`
-	Current         float64     `json:"current"`
-	HasSignal       bool        `json:"hasSignal"`
-	Peak            float64     `json:"peak"`
-	Stale           bool        `json:"stale"`
-	Area            float64     `json:"area"`
-	Rupture         bool        `json:"rupture"`
-	BreakLoad       *float64    `json:"breakLoad,omitempty"`
-	ExtensionPort   string      `json:"extensionPort,omitempty"`
-	ExtensionNow    *float64    `json:"extensionNow,omitempty"`
-	ExtensionBreak  *float64    `json:"extensionBreak,omitempty"`
-	ExtensionNotice string      `json:"extensionNotice,omitempty"`
-	DistancePort    string      `json:"distancePort,omitempty"`
-	Distance        *float64    `json:"distance,omitempty"`
-	DistanceError   string      `json:"distanceError,omitempty"`
-	Gauge           float64     `json:"gauge,omitempty"`
-	Points          []livePoint `json:"points"`
-	Filename        string      `json:"filename,omitempty"`
-	ResultFilename  string      `json:"resultFilename,omitempty"`
-	Automatic       bool        `json:"automatic"`
-	ReturnState     string      `json:"returnState,omitempty"`
-	Manual          bool        `json:"manual"`
-	Movement        string      `json:"movement,omitempty"`
-	MotionNote      string      `json:"motionNote,omitempty"`
-	MotionConfirmed bool        `json:"motionConfirmed"`
-	ZeroSet         bool        `json:"zeroSet"`
-	TestZeroSet     bool        `json:"testZeroSet,omitempty"`
-	AtTestZero      bool        `json:"atTestZero,omitempty"`
-	LoadPositionMM  *float64    `json:"loadPositionMM,omitempty"`
-	MotionRevision  uint64      `json:"motionRevision"`
-	SeriesRevision  uint64      `json:"seriesRevision"`
-	TearPhase       string      `json:"tearPhase,omitempty"`
-	TearError       string      `json:"tearError,omitempty"`
-	TearFilename    string      `json:"tearFilename,omitempty"`
-	TearCount       int         `json:"tearCount"`
-	TearPeak        float64     `json:"tearPeak"`
-	TearAuto        bool        `json:"tearAuto"`
-	TearSaved       bool        `json:"tearSaved"`
-	TearThickness   float64     `json:"tearThickness,omitempty"`
-	TearPoints      []livePoint `json:"tearPoints,omitempty"`
+	InternalExtension bool        `json:"internalExtension,omitempty"`
+	Phase             string      `json:"phase"`
+	Error             string      `json:"error,omitempty"`
+	Count             int         `json:"count"`
+	Current           float64     `json:"current"`
+	HasSignal         bool        `json:"hasSignal"`
+	Peak              float64     `json:"peak"`
+	Stale             bool        `json:"stale"`
+	Area              float64     `json:"area"`
+	Rupture           bool        `json:"rupture"`
+	BreakLoad         *float64    `json:"breakLoad,omitempty"`
+	ExtensionPort     string      `json:"extensionPort,omitempty"`
+	ExtensionNow      *float64    `json:"extensionNow,omitempty"`
+	ExtensionBreak    *float64    `json:"extensionBreak,omitempty"`
+	ExtensionNotice   string      `json:"extensionNotice,omitempty"`
+	DistancePort      string      `json:"distancePort,omitempty"`
+	Distance          *float64    `json:"distance,omitempty"`
+	DistanceError     string      `json:"distanceError,omitempty"`
+	Gauge             float64     `json:"gauge,omitempty"`
+	Points            []livePoint `json:"points"`
+	Filename          string      `json:"filename,omitempty"`
+	ResultFilename    string      `json:"resultFilename,omitempty"`
+	Automatic         bool        `json:"automatic"`
+	ReturnState       string      `json:"returnState,omitempty"`
+	Manual            bool        `json:"manual"`
+	Movement          string      `json:"movement,omitempty"`
+	MotionNote        string      `json:"motionNote,omitempty"`
+	MotionConfirmed   bool        `json:"motionConfirmed"`
+	ZeroSet           bool        `json:"zeroSet"`
+	TestZeroSet       bool        `json:"testZeroSet,omitempty"`
+	AtTestZero        bool        `json:"atTestZero,omitempty"`
+	LoadPositionMM    *float64    `json:"loadPositionMM,omitempty"`
+	MotionRevision    uint64      `json:"motionRevision"`
+	SeriesRevision    uint64      `json:"seriesRevision"`
+	TearPhase         string      `json:"tearPhase,omitempty"`
+	TearError         string      `json:"tearError,omitempty"`
+	TearFilename      string      `json:"tearFilename,omitempty"`
+	TearCount         int         `json:"tearCount"`
+	TearPeak          float64     `json:"tearPeak"`
+	TearAuto          bool        `json:"tearAuto"`
+	TearSaved         bool        `json:"tearSaved"`
+	TearThickness     float64     `json:"tearThickness,omitempty"`
+	TearPoints        []livePoint `json:"tearPoints,omitempty"`
 }
 
 type liveSession struct {
@@ -122,6 +124,10 @@ type liveSession struct {
 }
 
 func (s *liveSession) start(settings liveSettings) error {
+	if settings.InternalExtension && (!settings.Automatic || settings.TearAuto || settings.Manual ||
+		(settings.ExtensionPort == "" && !finitePositive(settings.Gauge))) {
+		return fmt.Errorf("per l’estensimetro interno seleziona il sensore USB per il tratto utile o inserisci una lunghezza iniziale positiva")
+	}
 	if settings.ExtensionPort != "" {
 		if !settings.Automatic || settings.TearAuto || settings.Manual || !comName.MatchString(settings.ExtensionPort) || settings.ExtensionPort == settings.Port || s.openSensor == nil {
 			return fmt.Errorf("scegli una porta COM dell’estensimetro distinta da quella della LR5K")
@@ -178,7 +184,7 @@ func (s *liveSession) start(settings liveSettings) error {
 	}
 	previous := s.status
 	s.status = liveStatus{Phase: "connecting", Area: settings.Area, Rupture: settings.Rupture, Manual: settings.Manual, Automatic: settings.Automatic,
-		ExtensionPort: settings.ExtensionPort, Gauge: settings.Gauge,
+		ExtensionPort: settings.ExtensionPort, InternalExtension: settings.InternalExtension, Gauge: settings.Gauge,
 		TearPhase: previous.TearPhase, TearError: previous.TearError, TearFilename: previous.TearFilename, TearCount: previous.TearCount, TearPeak: previous.TearPeak,
 		TearSaved: previous.TearSaved, TearThickness: previous.TearThickness}
 	if settings.TearAuto {

@@ -47,11 +47,12 @@ func validTearThickness(thickness float64) bool {
 }
 
 type tensileFrame struct {
-	load   float64
-	sample bool
-	kind   byte
-	value  byte
-	at     time.Time
+	load     float64
+	position float64
+	sample   bool
+	kind     byte
+	value    byte
+	at       time.Time
 }
 
 type tensileLink struct {
@@ -59,6 +60,7 @@ type tensileLink struct {
 	session             *liveSession
 	sensor              *extensometer
 	sensorGaugeOffsetMM float64
+	internalExtension   bool
 	replies             crossheadReplies
 	buffer              [256]byte
 	unread              []byte
@@ -120,7 +122,7 @@ func (t *tensileLink) next(ctx context.Context, deadline time.Time) (tensileFram
 				t.session.status.Current = load
 				t.session.status.HasSignal = true
 				t.session.mu.Unlock()
-				return tensileFrame{load: load, sample: true, at: t.receivedAt}, nil
+				return tensileFrame{load: load, position: float64(reading.Channel2), sample: true, at: t.receivedAt}, nil
 			}
 			if kind != 0 {
 				if kind == 0xb6 {
@@ -192,7 +194,9 @@ func (t *tensileLink) prepare(ctx context.Context, setup string) error {
 
 func (t *tensileLink) record(ctx context.Context, output loadCSV, started time.Time, curve *reportCurve) error {
 	lastFlush := started
-	zeroPending := t.sensor != nil
+	internal := t.internalExtension
+	zeroPending := t.sensor != nil || internal
+	var zeroPosition, beforeDrop float64
 	for {
 		frame, err := t.next(ctx, time.Time{})
 		if err != nil {
@@ -210,10 +214,11 @@ func (t *tensileLink) record(ctx context.Context, output loadCSV, started time.T
 		seconds, keep := t.session.selectSample(frame.at.Sub(started).Seconds(), frame.load)
 		t.session.mu.Lock()
 		broken := t.session.status.BreakLoad != nil
-		if t.sensor != nil {
-			if keep && zeroPending {
-				// The first accepted load sample marks the end of slack take-up.
-				zeroPending = false
+		if keep && zeroPending {
+			// The first accepted load sample marks the end of slack take-up.
+			zeroPending = false
+			zeroPosition = frame.position
+			if t.sensor != nil {
 				distance, valid := t.sensor.zeroAt(frame.at)
 				switch {
 				case !valid:
@@ -224,6 +229,8 @@ func (t *tensileLink) record(ctx context.Context, output loadCSV, started time.T
 					t.session.status.Gauge = distance - t.sensorGaugeOffsetMM
 				}
 			}
+		}
+		if t.sensor != nil && !internal {
 			t.session.status.ExtensionNow = t.sensor.extensionAt(frame.at)
 			if broken && t.session.status.ExtensionNotice == "" {
 				dropAt := frame.at.Add(time.Duration((t.session.rupture.dropStarted-seconds)*float64(time.Second)) - time.Nanosecond)
@@ -237,6 +244,22 @@ func (t *tensileLink) record(ctx context.Context, output loadCSV, started time.T
 					t.session.status.ExtensionNotice = "Percentuale non valida. Verifica la lunghezza iniziale del provino."
 				default:
 					t.session.status.ExtensionBreak = extension
+				}
+			}
+		}
+		if internal && keep {
+			extension := frame.position - zeroPosition
+			t.session.status.ExtensionNow = &extension
+			// Retain the last sample before the sequence of low-load samples.
+			if t.session.rupture.lowSamples == 0 {
+				beforeDrop = extension
+			}
+			if broken && t.session.status.ExtensionNotice == "" {
+				if !finiteNonnegative(beforeDrop / t.session.status.Gauge * 100) {
+					t.session.status.ExtensionNotice = "Allungamento interno non valido a rottura. Verifica il verso e il tratto utile."
+				} else {
+					result := beforeDrop
+					t.session.status.ExtensionBreak = &result
 				}
 			}
 		}
@@ -342,7 +365,7 @@ func (s *liveSession) runDrivenTest(ctx context.Context, settings liveSettings) 
 		resultErr = errors.Join(resultErr, stopLR5KReadings(port))
 	}()
 
-	link := tensileLink{port: port, session: s, sensor: sensor, sensorGaugeOffsetMM: settings.sensorGaugeOffsetMM, nextStatusAt: time.Now().Add(10 * time.Second)}
+	link := tensileLink{port: port, session: s, sensor: sensor, sensorGaugeOffsetMM: settings.sensorGaugeOffsetMM, internalExtension: settings.InternalExtension, nextStatusAt: time.Now().Add(10 * time.Second)}
 	if !s.tensilePhase(ctx, "preparing") {
 		return "", ctx.Err()
 	}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CARATTERISTICHE FISICO-MECCANICHE MATERIALI · v15.2</title>
+<title>CARATTERISTICHE FISICO-MECCANICHE MATERIALI · v15.5</title>
 <style>
   :root { color-scheme: light; font: 16px system-ui, sans-serif; color: #162a34; background: #f1f5f4; }
   * { box-sizing: border-box; }
@@ -113,7 +113,7 @@
 <body>
 <main>
   <header>
-    <div class="brand"><img src="logo-taurus-sages.png" alt="Taurus Sages" width="144" height="116"><h1>CARATTERISTICHE FISICO-MECCANICHE MATERIALI <span class="app-version">v15.2</span></h1></div>
+    <div class="brand"><img src="logo-taurus-sages.png" alt="Taurus Sages" width="144" height="116"><h1>CARATTERISTICHE FISICO-MECCANICHE MATERIALI <span class="app-version">v15.5</span></h1></div>
     <div id="headerActions" class="header-actions" hidden>
       <label>Porta <select id="livePort" aria-label="Porta seriale"></select></label>
       <button id="liveRefresh" class="secondary" type="button">Aggiorna porte</button>
@@ -137,6 +137,11 @@
       </div>
     </form>
     <p id="settingsStatus" role="status"></p>
+  </dialog>
+  <dialog id="sensorPortDialog" class="app-dialog" aria-labelledby="sensorPortTitle" aria-describedby="sensorPortNote">
+    <h2 id="sensorPortTitle">Porta estensimetro non disponibile</h2>
+    <p id="sensorPortNote"></p>
+    <form method="dialog" class="dialog-actions"><button type="submit">OK</button></form>
   </dialog>
   <dialog id="archiveDialog" class="app-dialog archive-dialog" aria-labelledby="archiveTitle">
     <h2 id="archiveTitle">Risultati archiviati</h2>
@@ -178,11 +183,16 @@
             <p id="jobStep" role="status"></p>
             <form id="liveForm" class="toolbar">
               <label>Sezione (mm²)<input id="liveArea" type="number" min="0" step="any" value="12" required></label>
+              <label>Sorgente allungamento
+                <select id="extensionSource">
+                  <option value="usb">Sensore USB</option>
+                  <option value="internal" selected>Estensimetro interno LR5K (traversa)</option>
+                </select>
+              </label>
               <label id="manualGaugeLabel">Lunghezza iniziale utile (mm)<input id="liveGauge" type="number" min="0" step="any" placeholder="Facoltativa"></label>
               <label id="autoGaugeLabel" hidden>Lunghezza iniziale utile (mm)<input id="liveAutoGauge" type="number" readonly placeholder="Automatica"></label>
-              <label>Porta USB estensimetro <select id="extensionPort"><option value="">Senza estensimetro</option></select></label>
+              <label>Porta USB estensimetro <select id="extensionPort"><option value="">Senza sensore USB</option><option value="COM4" selected>COM4</option></select></label>
               <label id="extensionInvertLabel" hidden><input id="extensionInvert" type="checkbox"> Inverti segno</label>
-              <label id="extensionDistanceLabel" hidden>Distanza estensimetro (mm)<input id="extensionDistance" type="number" readonly placeholder="—"></label>
               <div class="test-actions">
                 <button id="liveStart" type="submit">Avvia prova</button>
                 <button id="liveStop" type="button" class="stop-test" disabled>STOP prova</button>
@@ -725,6 +735,7 @@ if (liveDesktop) {
   let nextPortScan = 0;
   let scanning = false;
   let availablePorts = [];
+  let missingSensorPort = "";
   let sensorRequest = Promise.resolve();
   let sensorOpenError = "";
   let pendingSkip;
@@ -902,15 +913,21 @@ if (liveDesktop) {
     ui.liveExit.disabled = ended || action;
     ui.liveArea.disabled = locked;
     const positioning = ["returning-test", "load-baseline", "lowering-test", "load-stopping"].includes(view.movement);
+    ui.extensionSource.disabled = locked;
     ui.extensionPort.disabled = locked || positioning;
     ui.extensionInvert.disabled = locked;
     const sensorSelected = Boolean(ui.extensionPort.value);
     const sensorReady = sensorSelected && view.distancePort === ui.extensionPort.value && typeof view.distance === "number";
-    ui.liveGauge.disabled = locked || sensorSelected;
-    ui.extensionInvertLabel.hidden = ui.autoGaugeLabel.hidden = !sensorSelected;
-    ui.extensionDistanceLabel.hidden = ui.extensionPercent.hidden = !sensorSelected;
+    const internalExtension = ui.extensionSource.value === "internal";
+    const automaticGauge = sensorSelected;
+    ui.liveGauge.disabled = locked || automaticGauge;
+    ui.liveGauge.required = internalExtension && !automaticGauge;
+    ui.liveGauge.placeholder = internalExtension ? "Obbligatoria" : "Facoltativa";
+    ui.extensionInvertLabel.hidden = !sensorSelected;
+    ui.autoGaugeLabel.hidden = !automaticGauge;
+    ui.extensionPercent.hidden = !sensorSelected;
     ui.extensionPreviewStatus.hidden = !sensorSelected || !ui.extensionPreviewStatus.textContent;
-    ui.manualGaugeLabel.hidden = sensorSelected;
+    ui.manualGaugeLabel.hidden = automaticGauge;
     ui.seriesNew.disabled = ui.seriesImport.disabled = locked || !series;
     ui.tearAdd.disabled = locked || pausedJob || !series || !tearCanRegister || planned !== "tear" || (Boolean(job) && complete);
     ui.tearFile.disabled = recordingTear || tearLoading;
@@ -1016,7 +1033,7 @@ if (liveDesktop) {
       for (const name of names) ui.livePort.add(new Option(name, name));
       if (names.includes(selected)) ui.livePort.value = selected;
       else if (names.includes("COM6")) ui.livePort.value = "COM6";
-      else if (names.length === 1) ui.livePort.value = names[0];
+      else if (names.length === 1 && names[0] !== ui.extensionPort.value) ui.livePort.value = names[0];
       refreshExtensionPorts();
       if (!ui.livePort.value) message(ui.crossheadStatus, names.length ? "Scegli la porta della LR5K." : "Nessuna porta COM rilevata.");
       if (ui.livePort.value !== selected) nextConnect = 0;
@@ -1029,26 +1046,43 @@ if (liveDesktop) {
     }
   }
 
-  function refreshExtensionPorts() {
-    const previous = ui.extensionPort.value;
-    const names = availablePorts.filter(name => name !== ui.livePort.value);
-    ui.extensionPort.replaceChildren(new Option("Senza estensimetro", ""), ...names.map(name => new Option(name, name)));
-    if (names.includes(previous)) ui.extensionPort.value = previous;
-    if (previous !== ui.extensionPort.value) updateSensorPreview();
+  function showMissingSensorPort(port) {
+    message(ui.sensorPortNote, `La porta ${port} del sensore USB non è disponibile. Collegala, scegli un’altra porta oppure seleziona «Senza sensore USB».`);
+    if (!ui.sensorPortDialog.open) ui.sensorPortDialog.showModal();
   }
 
+  function refreshExtensionPorts() {
+    const selected = ui.extensionPort.value;
+    const names = availablePorts.filter(name => name !== ui.livePort.value);
+    const missing = selected && !names.includes(selected) ? selected : "";
+    const options = [new Option("Senza sensore USB", ""), ...names.map(name => new Option(name, name))];
+    if (missing) options.push(new Option(`${missing} (non disponibile)`, missing));
+    ui.extensionPort.replaceChildren(...options);
+    ui.extensionPort.value = selected;
+    if (missing && missing !== missingSensorPort) showMissingSensorPort(missing);
+    missingSensorPort = missing;
+    updateSensorPreview();
+  }
+
+  let requestedSensorPort;
   function updateSensorPreview() {
-    const port = ui.extensionPort.value;
-    ui.extensionDistance.value = ui.liveAutoGauge.value = "";
+    const selected = ui.extensionPort.value;
+    const port = availablePorts.includes(selected) && selected !== ui.livePort.value ? selected : "";
+    if (requestedSensorPort === port) {
+      controls();
+      return;
+    }
+    requestedSensorPort = port;
+    ui.liveAutoGauge.value = "";
     ui.extensionPercent.textContent = "— %";
     sensorOpenError = "";
     message(ui.extensionPreviewStatus, "");
     sensorRequest = sensorRequest.then(async () => {
-      if (ended || port !== ui.extensionPort.value) return;
+      if (ended || port !== requestedSensorPort) return;
       try {
         await localRequest("estensimetro", { port });
       } catch (error) {
-        if (port === ui.extensionPort.value) sensorOpenError = error.message;
+        if (port === requestedSensorPort) sensorOpenError = error.message;
       }
     });
     controls();
@@ -1181,7 +1215,6 @@ if (liveDesktop) {
     view = state;
     const phase = view.phase;
     const sameSensor = state.distancePort === ui.extensionPort.value;
-    ui.extensionDistance.value = sameSensor && typeof state.distance === "number" ? String(state.distance) : "";
     const sensorError = sameSensor ? state.distanceError : sensorOpenError;
     message(ui.extensionPreviewStatus, sensorError || "", Boolean(sensorError));
     let livePercentage = "— %";
@@ -1228,7 +1261,7 @@ if (liveDesktop) {
       ui.liveReadout.textContent = state.area > 0 && state.hasSignal && !state.stale && ["armed", "recording"].includes(phase)
         ? `${loadFormat.format(state.current / state.area)} N/mm²` : "— N/mm²";
       const reading = state.extensionNow;
-      const measuring = state.extensionPort && ["checking-extension", "preparing", "starting", "armed", "recording"].includes(phase);
+      const measuring = (state.extensionPort || state.internalExtension) && ["checking-extension", "preparing", "starting", "armed", "recording"].includes(phase);
       if (state.extensionPort && state.extensionPort === ui.extensionPort.value) {
         ui.liveAutoGauge.value = state.gauge > 0 ? String(state.gauge) : "";
       }
@@ -1395,11 +1428,10 @@ if (liveDesktop) {
     mode = next;
     const sensorPortLabel = ui.extensionPort.closest("label");
     if (mode === "tear") {
-      ui.tearDriveThickness.closest("label").after(sensorPortLabel, ui.extensionDistanceLabel);
+      ui.tearDriveThickness.closest("label").after(sensorPortLabel);
       ui.tearDriveForm.after(ui.extensionPreviewStatus);
     } else {
       ui.extensionInvertLabel.before(sensorPortLabel);
-      ui.extensionInvertLabel.after(ui.extensionDistanceLabel);
       ui.liveStatus.before(ui.extensionPreviewStatus);
     }
     message(ui.countStatus, "");
@@ -1413,11 +1445,20 @@ if (liveDesktop) {
   ui.liveForm.addEventListener("submit", event => {
     event.preventDefault();
     if (ui.liveStart.disabled) return;
+    const selected = ui.extensionPort.value;
+    if (selected && (!availablePorts.includes(selected) || selected === ui.livePort.value)) {
+      showMissingSensorPort(selected);
+      return;
+    }
     perform(async () => {
       const area = ui.liveArea.valueAsNumber;
+      const internalExtension = ui.extensionSource.value === "internal";
       const extensionPort = ui.extensionPort.value;
       const manualGauge = !extensionPort && ui.liveGauge.value;
       const gauge = manualGauge ? ui.liveGauge.valueAsNumber : 0;
+      if (internalExtension && !extensionPort && !(gauge > 0)) {
+        throw new Error("Inserisci la lunghezza iniziale utile per l’estensimetro interno.");
+      }
       if (!(area > 0) || (manualGauge && !(gauge > 0))) {
         throw new Error("Inserisci una sezione positiva e, se nota, una lunghezza iniziale positiva.");
       }
@@ -1426,7 +1467,7 @@ if (liveDesktop) {
       await prepareDrive();
       await sensorRequest;
       if (extensionPort) ui.liveAutoGauge.value = "";
-      await localRequest("acquisisci", { port: ui.livePort.value, area, gauge, extensionPort, invertSensor: ui.extensionInvert.checked,
+      await localRequest("acquisisci", { port: ui.livePort.value, area, gauge, extensionPort, internalExtension, invertSensor: ui.extensionInvert.checked,
         automatic: true, rupture: true, seriesTarget: target });
       completionPending = true;
       importedTensile = false;
@@ -1803,7 +1844,8 @@ if (liveDesktop) {
     controls();
     connectIfAvailable();
   });
-  ui.extensionPort.addEventListener("change", updateSensorPreview);
+  ui.extensionSource.addEventListener("change", controls);
+  ui.extensionPort.addEventListener("change", refreshExtensionPorts);
   ui.liveModes.addEventListener("click", event => {
     const button = event.target.closest("[data-mode]");
     if (button && !button.disabled) showMode(button.dataset.mode);

@@ -9,7 +9,7 @@ Applicazione Windows per le prove di trazione e lacerazione con il dinamometro L
 Su Windows 11 con Go 1.22 o successivo, esegui dalla cartella del progetto:
 
 ```powershell
-go build -trimpath -ldflags "-s -w -H=windowsgui" -o LR5K-Taurus-Sages-Rapporti-v15.2.exe .
+go build -trimpath -ldflags "-s -w -H=windowsgui" -o LR5K-Taurus-Sages-Rapporti-v15.5.exe .
 ```
 
 ## Posizione carico provino
@@ -21,3 +21,5 @@ Ogni nuova consegna incrementa la revisione (v15.2, v15.3 e così via). Usa la s
 Il tratto utile iniziale è la distanza rilevata dal sensore al primo carico positivo meno la correzione del sensore. Il valore predefinito è 50 mm e si può modificare in **Impostazioni**.
 
 In **RISULTATI TEST**, **APRI REPORT** apre i PDF dalla cartella dei rapporti. **APRI DATI** parte dalla sottocartella `dati` e mostra i risultati e le curve dei CSV in sola lettura.
+
+In trazione, **Estensimetro interno LR5K (traversa)** usa il secondo canale come spostamento in millimetri, azzerato al primo carico positivo. Se selezioni anche la porta USB del sensore, il tratto utile si calcola allo stesso istante sottraendo la correzione impostata dalla distanza letta dal sensore. Senza il sensore USB, inserisci il tratto utile iniziale per calcolare la percentuale.
