@@ -24,4 +24,4 @@ In **RISULTATI TEST**, **APRI REPORT** apre i PDF dalla cartella dei rapporti. *
 
 In trazione, **Estensimetro interno LR5K (traversa)** usa il secondo canale come spostamento in millimetri, azzerato al primo carico positivo. Se selezioni anche la porta USB del sensore, il tratto utile si calcola allo stesso istante sottraendo la correzione impostata dalla distanza letta dal sensore. Senza il sensore USB, inserisci il tratto utile iniziale per calcolare la percentuale.
 
-Il salvataggio usa il numero di lotto come nome del PDF e del CSV. Dopo conferma, il PDF esistente riceve le nuove pagine in coda e il CSV contiene i dati dell’ultimo salvataggio.
+Il salvataggio usa il numero di lotto come nome del PDF e del CSV. Per i controlli su particolari usa il formato `Articolo-Lotto`. Dopo conferma, il PDF esistente riceve le nuove pagine in coda e il CSV contiene i dati dell’ultimo salvataggio.

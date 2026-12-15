@@ -33,11 +33,16 @@ func (s seriesStore) saveJob(folder string, confirmed bool) (reportFiles, error)
 	if !validReportLot(lot) {
 		return reportFiles{}, fmt.Errorf("il numero di lotto non può essere usato come nome di file Windows")
 	}
+	name := lot
 	if s.Job.PartControl != "" {
+		name = s.Job.Material + "-" + lot
+		if !validReportLot(name) {
+			return reportFiles{}, fmt.Errorf("il nome Articolo-Lotto non può essere usato come nome di file Windows")
+		}
 		folder = filepath.Join(folder, "ARTICOLI")
 	}
 	dataFolder := filepath.Join(folder, "dati")
-	files := reportFiles{PDF: filepath.Join(folder, lot+".pdf"), CSV: filepath.Join(dataFolder, lot+".csv")}
+	files := reportFiles{PDF: filepath.Join(folder, name+".pdf"), CSV: filepath.Join(dataFolder, name+".csv")}
 	pdfExists, err := reportExists(files.PDF)
 	if err != nil {
 		return files, err
