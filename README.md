@@ -9,7 +9,7 @@ Applicazione Windows per le prove di trazione e lacerazione con il dinamometro L
 Su Windows 11 con Go 1.22 o successivo, esegui dalla cartella del progetto:
 
 ```powershell
-go build -trimpath -ldflags "-s -w -H=windowsgui" -o LR5K-Taurus-Sages-Rapporti-v15.6.exe .
+go build -trimpath -ldflags "-s -w -H=windowsgui" -o LR5K-Taurus-Sages-Rapporti-v15.7.exe .
 ```
 
 ## Posizione carico provino

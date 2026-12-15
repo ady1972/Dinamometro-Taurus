@@ -154,12 +154,16 @@ func (s seriesStore) jobPDF() ([]byte, error) {
 				put(1, 10, 110, y-13, string(runes[firstLine:]))
 			}
 		}
-		putField(724, "Materiale", s.Job.Material)
+		materialLabel, supplierLabel := "Materiale", "Fornitore"
+		if s.Job.PartControl != "" {
+			materialLabel, supplierLabel = "Articolo", "Cliente"
+		}
+		putField(724, materialLabel, s.Job.Material)
 		supplier := s.Job.Supplier
 		if supplier == "" {
 			supplier = "-"
 		}
-		putField(702, "Fornitore", supplier)
+		putField(702, supplierLabel, supplier)
 		putField(680, "Lotto", s.Job.Lot)
 		top := reportTop
 		for _, part := range sections {

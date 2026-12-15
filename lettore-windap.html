@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CARATTERISTICHE FISICO-MECCANICHE MATERIALI · v15.6</title>
+<title>CARATTERISTICHE FISICO-MECCANICHE MATERIALI · v15.7</title>
 <style>
   :root { color-scheme: light; font: 16px system-ui, sans-serif; color: #162a34; background: #f1f5f4; }
   * { box-sizing: border-box; }
@@ -113,7 +113,7 @@
 <body>
 <main>
   <header>
-    <div class="brand"><img src="logo-taurus-sages.png" alt="Taurus Sages" width="144" height="116"><h1>CARATTERISTICHE FISICO-MECCANICHE MATERIALI <span class="app-version">v15.6</span></h1></div>
+    <div class="brand"><img src="logo-taurus-sages.png" alt="Taurus Sages" width="144" height="116"><h1>CARATTERISTICHE FISICO-MECCANICHE MATERIALI <span class="app-version">v15.7</span></h1></div>
     <div id="headerActions" class="header-actions" hidden>
       <label>Porta <select id="livePort" aria-label="Porta seriale"></select></label>
       <button id="liveRefresh" class="secondary" type="button">Aggiorna porte</button>
@@ -223,8 +223,8 @@
           <form id="seriesCountForm" aria-label="Dati del materiale">
             <label>Data <input id="jobDate" type="date" required></label>
             <label>Numero di provini <input id="seriesTarget" type="number" min="1" max="1000" step="1" value="1" required></label>
-            <label class="full">Materiale <input id="jobMaterial" type="text" maxlength="80" required></label>
-            <label class="full">Fornitore <input id="jobSupplier" type="text" maxlength="80"></label>
+            <label class="full"><span id="jobMaterialLabel">Materiale</span> <input id="jobMaterial" type="text" maxlength="80" required></label>
+            <label class="full"><span id="jobSupplierLabel">Fornitore</span> <input id="jobSupplier" type="text" maxlength="80"></label>
             <label>Lotto <input id="jobLot" type="text" maxlength="80" required></label>
             <label class="part-control-toggle"><input id="jobPartControlCheck" type="checkbox"> Controlli su particolari</label>
             <label class="full">Tipo di controllo
@@ -858,6 +858,39 @@ if (liveDesktop) {
     return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
   }
 
+  let normalTestSettings;
+
+  function applyPartControl() {
+    const enabled = ui.jobPartControlCheck.checked;
+    if (enabled === Boolean(normalTestSettings)) return;
+    if (enabled) {
+      normalTestSettings = {
+        tensile: ui.jobTensile.checked, tear: ui.jobTear.checked,
+        gauge: ui.liveGauge.value, source: ui.extensionSource.value,
+        port: ui.extensionPort.value, mode
+      };
+      ui.jobTensile.checked = true;
+      ui.jobTear.checked = false;
+      ui.liveGauge.min = "50";
+      ui.liveGauge.value = "50";
+      ui.extensionSource.value = "internal";
+      ui.extensionPort.value = "";
+    } else {
+      const previous = normalTestSettings;
+      normalTestSettings = undefined;
+      ui.jobTensile.checked = previous.tensile;
+      ui.jobTear.checked = previous.tear;
+      ui.liveGauge.min = "0";
+      ui.liveGauge.value = previous.gauge;
+      ui.extensionSource.value = previous.source;
+      if (previous.port && !Array.from(ui.extensionPort.options).some(option => option.value === previous.port)) {
+        ui.extensionPort.add(new Option(previous.port, previous.port));
+      }
+      ui.extensionPort.value = previous.port;
+    }
+    refreshExtensionPorts();
+  }
+
   function showJob(job) {
     ui.jobDate.value = job?.date ?? todayValue();
     ui.jobMaterial.value = job?.material ?? "";
@@ -865,8 +898,15 @@ if (liveDesktop) {
     ui.jobLot.value = job?.lot ?? "";
     ui.jobPartControlCheck.checked = Boolean(job?.partControl);
     ui.jobPartControl.value = job?.partControl ?? "";
-    ui.jobTensile.checked = job?.tensile ?? true;
-    ui.jobTear.checked = job?.tear ?? true;
+    const wasPartControl = Boolean(normalTestSettings);
+    applyPartControl();
+    if (!normalTestSettings && !wasPartControl && !job) {
+      ui.jobTensile.checked = ui.jobTear.checked = true;
+    }
+    if (job && (!normalTestSettings || series.tensile.results.length || series.tear.results.length)) {
+      ui.jobTensile.checked = job.tensile;
+      ui.jobTear.checked = job.tear;
+    }
     ui.seriesTarget.value = job?.target ?? series?.tensile.target ?? 1;
   }
 
@@ -888,9 +928,13 @@ if (liveDesktop) {
     ui.jobResume.disabled = locked;
     ui.jobSupplier.disabled = locked || pausedJob;
     ui.settingsOpen.disabled = locked;
-    ui.seriesTarget.disabled = ui.jobTensile.disabled = ui.jobTear.disabled = planLocked || !series;
+    const partControl = ui.jobPartControlCheck.checked;
+    ui.jobMaterialLabel.textContent = partControl ? "Articolo" : "Materiale";
+    ui.jobSupplierLabel.textContent = partControl ? "Cliente" : "Fornitore";
+    ui.seriesTarget.disabled = planLocked || !series;
+    ui.jobTensile.disabled = ui.jobTear.disabled = planLocked || !series || partControl;
     ui.jobDate.disabled = ui.jobMaterial.disabled = ui.jobLot.disabled = locked || pausedJob;
-    ui.jobPartControlCheck.disabled = locked || pausedJob;
+    ui.jobPartControlCheck.disabled = planLocked;
     ui.jobPartControl.disabled = ui.jobPartControlCheck.disabled || !ui.jobPartControlCheck.checked;
     if (transitionPending && !pausedJob && !locked) {
       if (!ui.jobTransition.open) ui.jobTransition.showModal();
@@ -913,8 +957,8 @@ if (liveDesktop) {
     ui.liveExit.disabled = ended || action;
     ui.liveArea.disabled = locked;
     const positioning = ["returning-test", "load-baseline", "lowering-test", "load-stopping"].includes(view.movement);
-    ui.extensionSource.disabled = locked;
-    ui.extensionPort.disabled = locked || positioning;
+    ui.extensionSource.disabled = locked || partControl;
+    ui.extensionPort.disabled = locked || positioning || partControl;
     ui.extensionInvert.disabled = locked;
     const sensorSelected = Boolean(ui.extensionPort.value);
     const sensorReady = sensorSelected && view.distancePort === ui.extensionPort.value && typeof view.distance === "number";
@@ -942,7 +986,7 @@ if (liveDesktop) {
     for (const button of ui.seriesRows.querySelectorAll("button")) button.disabled = locked;
     for (const button of ui.liveModes.querySelectorAll("[data-mode]")) {
       const selected = button.dataset.mode === "tensile" ? ui.jobTensile.checked : ui.jobTear.checked;
-      button.disabled = locked || (!selected && Boolean(job));
+      button.disabled = locked || (!selected && (Boolean(job) || partControl));
       button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
     }
     for (const panel of [ui.liveForm, ui.tensileProfile, ui.tensileMetrics, ui.tensileReadings, ui.liveStatus]) panel.hidden = !tensile;
@@ -1388,7 +1432,7 @@ if (liveDesktop) {
     const job = { date: ui.jobDate.value, material: ui.jobMaterial.value.trim(), supplier: ui.jobSupplier.value.trim(), lot: ui.jobLot.value.trim(),
       partControl: ui.jobPartControlCheck.checked ? ui.jobPartControl.value : "",
       target: seriesTarget(), tensile: ui.jobTensile.checked, tear: ui.jobTear.checked };
-    if (!job.date || !job.material || !job.lot) throw new Error("Compila data, materiale e lotto nel riquadro della prova.");
+    if (!job.date || !job.material || !job.lot) throw new Error(ui.jobPartControlCheck.checked ? "Compila data, articolo e lotto nel riquadro della prova." : "Compila data, materiale e lotto nel riquadro della prova.");
     if (!job.tensile && !job.tear) throw new Error("Scegli almeno una prova.");
     if (ui.jobPartControlCheck.checked && !job.partControl) throw new Error("Scegli Controllo produzione o Controllo finale.");
     return job;
@@ -1456,6 +1500,9 @@ if (liveDesktop) {
       const extensionPort = ui.extensionPort.value;
       const manualGauge = !extensionPort && ui.liveGauge.value;
       const gauge = manualGauge ? ui.liveGauge.valueAsNumber : 0;
+      if (ui.jobPartControlCheck.checked && !(gauge >= 50)) {
+        throw new Error("Per i controlli su particolari, inserisci un tratto utile di almeno 50 mm.");
+      }
       if (internalExtension && !extensionPort && !(gauge > 0)) {
         throw new Error("Inserisci la lunghezza iniziale utile per l’estensimetro interno.");
       }
@@ -1555,7 +1602,11 @@ if (liveDesktop) {
     event.preventDefault();
     saveTarget();
   });
-  ui.jobPartControlCheck.addEventListener("change", controls);
+  ui.jobPartControlCheck.addEventListener("change", () => {
+    const previousMode = normalTestSettings?.mode ?? mode;
+    applyPartControl();
+    showMode(ui.jobPartControlCheck.checked ? "tensile" : previousMode);
+  });
   for (const checkbox of [ui.jobTensile, ui.jobTear]) {
     checkbox.addEventListener("change", () => {
       if (!ui.jobTensile.checked && !ui.jobTear.checked) {
