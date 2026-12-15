@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CARATTERISTICHE FISICO-MECCANICHE MATERIALI · v15.5</title>
+<title>CARATTERISTICHE FISICO-MECCANICHE MATERIALI · v15.6</title>
 <style>
   :root { color-scheme: light; font: 16px system-ui, sans-serif; color: #162a34; background: #f1f5f4; }
   * { box-sizing: border-box; }
@@ -113,7 +113,7 @@
 <body>
 <main>
   <header>
-    <div class="brand"><img src="logo-taurus-sages.png" alt="Taurus Sages" width="144" height="116"><h1>CARATTERISTICHE FISICO-MECCANICHE MATERIALI <span class="app-version">v15.5</span></h1></div>
+    <div class="brand"><img src="logo-taurus-sages.png" alt="Taurus Sages" width="144" height="116"><h1>CARATTERISTICHE FISICO-MECCANICHE MATERIALI <span class="app-version">v15.6</span></h1></div>
     <div id="headerActions" class="header-actions" hidden>
       <label>Porta <select id="livePort" aria-label="Porta seriale"></select></label>
       <button id="liveRefresh" class="secondary" type="button">Aggiorna porte</button>
@@ -1612,8 +1612,16 @@ if (liveDesktop) {
   }, ui.seriesStatus));
   ui.reportSave.addEventListener("click", () => perform(async () => {
     await ensureJob();
-    const result = await localRequest("scheda/salva", {});
-    message(ui.reportStatus, `PDF ${result.pdf}\nCSV ${result.csv}`);
+    let result = await localRequest("scheda/salva", {});
+    if (result.confirmPDF || result.confirmCSV) {
+      const details = [];
+      if (result.confirmPDF) details.push(`Aggiungere le prove al PDF esistente?\n${result.pdf}`);
+      if (result.confirmCSV) details.push(`Il CSV del lotto verrà sostituito con i dati della prova corrente.\n${result.csv}`);
+      if (!window.confirm(details.join("\n\n"))) return;
+      result = await localRequest("scheda/salva", { replace: true });
+    }
+    const status = result.appended ? "Prove aggiunte al report esistente." : "Report salvato.";
+    message(ui.reportStatus, [status, `PDF ${result.pdf}`, `CSV ${result.csv}`, result.openWarning].filter(Boolean).join("\n"));
   }, ui.reportStatus));
   ui.seriesImport.addEventListener("change", async () => {
     const file = ui.seriesImport.files[0];

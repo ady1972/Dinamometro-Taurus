@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/csv"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -334,6 +333,7 @@ func readExportSettings(cache string) (exportSettings, error) {
 
 func (s *liveSession) registerJobRoutes(mux *http.ServeMux, pickFolder func(string) (string, error), pickArchive func(string, string) (string, error), openPDF func(string) error) {
 	var folderDialogMutex sync.Mutex
+	var reportSaveMutex sync.Mutex
 	mux.HandleFunc("POST /scheda", func(w http.ResponseWriter, r *http.Request) {
 		var request testJob
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&request); err != nil {
@@ -511,7 +511,14 @@ func (s *liveSession) registerJobRoutes(mux *http.ServeMux, pickFolder func(stri
 			}{filepath.Base(path), store})
 		})
 	}
-	mux.HandleFunc("POST /scheda/salva", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("POST /scheda/salva", func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			Replace bool `json:"replace"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&request); err != nil {
+			http.Error(w, "Richiesta di salvataggio non valida.", http.StatusBadRequest)
+			return
+		}
 		s.mu.Lock()
 		store, locked := s.series, s.seriesLocked()
 		s.mu.Unlock()
@@ -526,105 +533,29 @@ func (s *liveSession) registerJobRoutes(mux *http.ServeMux, pickFolder func(stri
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		files, err := store.saveJob(settings.Folder)
+		reportSaveMutex.Lock()
+		files, err := store.saveJob(settings.Folder, request.Replace)
+		reportSaveMutex.Unlock()
 		if err != nil {
 			http.Error(w, "Salvataggio PDF e CSV: "+err.Error(), http.StatusInternalServerError)
 			return
+		}
+		if files.Appended && openPDF != nil {
+			if err := openPDF(files.PDF); err != nil {
+				files.OpenWarning = "PDF aggiornato. Windows non è riuscito ad aprirlo automaticamente."
+			}
 		}
 		writeLocalJSON(w, files)
 	})
 }
 
 type reportFiles struct {
-	PDF string `json:"pdf"`
-	CSV string `json:"csv"`
-}
-
-func reportFileStem(lot string) string {
-	name := strings.Trim(strings.Map(func(r rune) rune {
-		if strings.ContainsRune(`<>:"/\|?*`, r) || unicode.IsControl(r) {
-			return '_'
-		}
-		return r
-	}, lot), " .")
-	if name == "" {
-		return "Lotto"
-	}
-	device, _, _ := strings.Cut(name, ".")
-	switch strings.ToUpper(strings.TrimSpace(device)) {
-	case "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
-		"COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "COM¹", "COM²", "COM³",
-		"LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9", "LPT¹", "LPT²", "LPT³":
-		return "_" + name
-	}
-	return name
-}
-
-func (s seriesStore) saveJob(folder string) (reportFiles, error) {
-	var csvData bytes.Buffer
-	if err := s.writeJobCSV(&csvData); err != nil {
-		return reportFiles{}, err
-	}
-	pdf, err := s.jobPDF()
-	if err != nil {
-		return reportFiles{}, err
-	}
-	stem := s.Job.Lot
-	if s.Job.PartControl != "" {
-		folder = filepath.Join(folder, "ARTICOLI")
-		stem = strings.Join([]string{s.Job.Material, s.Job.Lot, s.Job.PartControl}, "-")
-	}
-	dataFolder := filepath.Join(folder, "dati")
-	if err := os.MkdirAll(dataFolder, 0700); err != nil {
-		return reportFiles{}, err
-	}
-	stem = reportFileStem(stem)
-	for number := 1; ; number++ {
-		name := stem
-		if number > 1 {
-			name += "-" + strconv.Itoa(number)
-		}
-		files := reportFiles{filepath.Join(folder, name+".pdf"), filepath.Join(dataFolder, name+".csv")}
-		saved, err := writeReportPair(files, pdf, csvData.Bytes())
-		if err != nil {
-			return reportFiles{}, err
-		}
-		if saved {
-			return files, nil
-		}
-	}
-}
-
-// Reserve both names before writing. A collision leaves the earlier export
-// intact, and an error only removes the files created by this attempt.
-func writeReportPair(files reportFiles, pdfData, csvData []byte) (bool, error) {
-	const exclusive = os.O_WRONLY | os.O_CREATE | os.O_EXCL
-	pdf, err := os.OpenFile(files.PDF, exclusive, 0600)
-	if os.IsExist(err) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	csvFile, err := os.OpenFile(files.CSV, exclusive, 0600)
-	if err != nil {
-		cleanupErr := errors.Join(pdf.Close(), os.Remove(files.PDF))
-		if os.IsExist(err) {
-			return false, cleanupErr
-		}
-		return false, errors.Join(err, cleanupErr)
-	}
-	write := func(file *os.File, data []byte) error {
-		_, err := file.Write(data)
-		if err == nil {
-			err = file.Sync()
-		}
-		return errors.Join(err, file.Close())
-	}
-	if err := errors.Join(write(pdf, pdfData), write(csvFile, csvData)); err != nil {
-		return false, errors.Join(err, os.Remove(files.PDF), os.Remove(files.CSV))
-	}
-	return true, nil
+	PDF         string `json:"pdf"`
+	CSV         string `json:"csv"`
+	ConfirmPDF  bool   `json:"confirmPDF,omitempty"`
+	ConfirmCSV  bool   `json:"confirmCSV,omitempty"`
+	Appended    bool   `json:"appended,omitempty"`
+	OpenWarning string `json:"openWarning,omitempty"`
 }
 
 // Preview exports without changing the current session or importing results.
